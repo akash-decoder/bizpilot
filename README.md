@@ -46,6 +46,8 @@ To check the signup and recovery destinations without email, set BIZPILOT_TEST_U
 | `src/components` | App shell, brand mark and shared UI primitives |
 | `src/features/auth` | Sign-in, registration, and password recovery UI |
 | `src/features/workspace` | Workspace form, context, and selection/loading hook |
+| `src/features/dashboard-metrics.ts` | Monthly sales, expenses and buyer metrics, computed in workspace time |
+| `src/features/ProductVisuals.tsx` | Inventory image and stock badge shared by catalog and dashboard |
 | `src/features/website-health` | Authenticated browser client for website reports |
 | `src/lib/store.ts` | Workspace data interface shared by the demo and cloud |
 | `src/lib/demo`, `src/lib/supabase` | Browser storage and Supabase data adapters, respectively |

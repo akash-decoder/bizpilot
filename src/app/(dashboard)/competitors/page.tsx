@@ -4,7 +4,7 @@ import { useStore } from "@/features/workspace/context";
 import { Button, Metric, Modal, Alert, errorText } from "@/components/UI";
 import { write } from "@/lib/store";
 import { moneyField } from "@/lib/validation";
-import { download } from "@/features/Products";
+import { download } from "@/lib/download-csv";
 import type { Price } from "@/types";
 export default function Rivals() {
   const {

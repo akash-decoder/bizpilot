@@ -1,9 +1,9 @@
 import type { Data, Entry, Workspace } from "@/types";
 import { local, save } from "./storage";
-import { empty, type Fields } from "@/lib/store-model";
+import { createEmptyData, type Fields } from "@/lib/store-model";
 
 export const list = () => local<Workspace[]>("stores", []);
-export const loadWorkspace = (id: string) => local(id, empty);
+export const loadWorkspace = (id: string) => local(id, createEmptyData());
 
 export function saveWorkspace(
   fields: Partial<Workspace>,
@@ -20,14 +20,14 @@ export function saveWorkspace(
   save("stores", [w, ...all.filter((x) => x.id !== id)]);
   return w;
 }
-export async function writeRecords<T extends keyof Data>(
+export function writeRecords<T extends keyof Data>(
   w: string,
   table: T,
   fields: Fields<T> | Fields<T>[] | null,
   items: Fields<T>[],
   id?: string,
 ) {
-  const d = await Promise.resolve(loadWorkspace(w));
+  const d = loadWorkspace(w);
   if (id && !fields) {
     if (table === "products") {
       d.products = d.products.filter((p) => p.id !== id);

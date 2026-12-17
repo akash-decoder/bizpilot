@@ -4,6 +4,7 @@ import { errorText } from "@/components/UI";
 import { empty, read, stores } from "@/lib/store";
 import type { Data, Workspace } from "@/types";
 export function useWorkspace(uid: string | undefined, onReset: () => void) {
+  const [loadedFor, setLoadedFor] = useState<string>();
   const [all, A] = useState<Workspace[]>();
   const [w, W] = useState<Workspace>();
   const [data, S] = useState<Data>(empty);
@@ -22,6 +23,7 @@ export function useWorkspace(uid: string | undefined, onReset: () => void) {
         const d = chosen ? await read(chosen.id) : empty;
         if (generation.current !== n) return;
         if (chosen) localStorage.setItem(uid, chosen.id);
+        setLoadedFor(uid);
         A(list);
         W(chosen);
         S(d);
@@ -43,5 +45,13 @@ export function useWorkspace(uid: string | undefined, onReset: () => void) {
       generation.current++;
     };
   }, [uid, select, onReset]);
-  return { all, w, data, err, select, setError: E };
+  const belongsToCurrentUser = !!uid && loadedFor === uid;
+  return {
+    all: belongsToCurrentUser ? all : undefined,
+    w: belongsToCurrentUser ? w : undefined,
+    data: belongsToCurrentUser ? data : empty,
+    err,
+    select,
+    setError: E,
+  };
 }

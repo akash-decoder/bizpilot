@@ -3,20 +3,11 @@ import { useState, useEffect } from "react";
 import { useStore } from "@/features/workspace/context";
 import { Button, Icon, Metric, Modal, Alert, errorText } from "@/components/UI";
 import { write } from "@/lib/store";
-import { stock, productSchema } from "@/lib/validation";
+import { productSchema, stock } from "@/lib/validation";
+import { Picture, Status } from "./ProductVisuals";
 import type { Product } from "@/types";
 import Papa from "papaparse";
-export function download(rows: object[], name: string) {
-  const a = document.createElement("a");
-  a.download = name + ".csv";
-  a.href = URL.createObjectURL(
-    new Blob([Papa.unparse(rows, { escapeFormulae: true })], {
-      type: "text/csv",
-    }),
-  );
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
+import { download } from "@/lib/download-csv";
 async function photo(file: File) {
   if (
     file.size > 5000000 ||
@@ -40,35 +31,6 @@ async function photo(file: File) {
   );
   img.close();
   return c.toDataURL("image/jpeg", 0.75);
-}
-export function Picture({ p }: { p?: Product }) {
-  return p?.image ? (
-    <img
-      src={p.image}
-      alt=""
-      className="skeuo-photo-frame w-11 h-11 rounded-md"
-    />
-  ) : (
-    <span className="skeuo-icon-socket rounded-md grid place-items-center w-11 h-11 shrink-0">
-      <Icon name="inventory_2" />
-    </span>
-  );
-}
-export function Status({ p }: { p: Product }) {
-  return (
-    <span
-      className={
-        "skeuo-badge rounded-full px-2 py-1 text-label-sm whitespace-nowrap " +
-        (!p.stock
-          ? "bg-light-error-container text-light-error"
-          : p.stock < 10
-            ? "bg-warning-container text-warning"
-            : "bg-success-container text-success")
-      }
-    >
-      {stock(p)}
-    </span>
-  );
 }
 export default function Products() {
   const {
