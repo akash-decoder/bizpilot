@@ -37,3 +37,25 @@ Use separate Supabase projects for staging and production. Before real customer 
 For the opt-in cloud test, set BIZPILOT_TEST_URL to a trusted BizPilot deployment and provide BIZPILOT_TEST_EMAIL and BIZPILOT_TEST_PASSWORD in the process environment for a fresh disposable user. Run `npm run e2e -- tests/cloud.spec.ts`. The test checks a successful Data API insert, signs out, opens a fresh browser session and reads back the product. Delete the disposable user afterward to cascade cleanup. Never commit credentials.
 
 To check the signup and recovery destinations without email, set BIZPILOT_TEST_URL and NEXT_PUBLIC_SUPABASE_URL and run `npm run e2e -- tests/redirects.spec.ts`. This uses expired-link handling and does not test mailbox delivery.
+
+## Code map
+
+| Path | Responsibility |
+| --- | --- |
+| `src/app` | App Router pages, metadata/favicon, route error fallback and HTTP handlers |
+| `src/components` | App shell, brand mark and shared UI primitives |
+| `src/features/auth` | Sign-in, registration, and password recovery UI |
+| `src/features/workspace` | Workspace form, context, and selection/loading hook |
+| `src/features/website-health` | Authenticated browser client for website reports |
+| `src/lib/store.ts` | Workspace data interface shared by the demo and cloud |
+| `src/lib/demo`, `src/lib/supabase` | Browser storage and Supabase data adapters, respectively |
+| `src/lib/validation.ts`, `src/types` | Product validation and shared domain types |
+| `supabase/migrations`, `tests` | Database constraints and permissions, migration tests and browser regressions |
+
+### Website Health API
+
+`POST /api/audit?id=<workspace-uuid>` takes an `Authorization: Bearer <access-token>`
+header. A verified workspace owner receives `{ checks }`; failures return
+`{ error }` with an HTTP error status. The route uses the signed-in user's
+permissions and does not need a service-role key. Tests without cloud settings
+only cover routes that do not require real authentication or DNS verification.

@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
-import { useStore } from "@/components/App";
+import { useStore } from "@/features/workspace/context";
 import { Button, Metric, Modal, Alert, errorText } from "@/components/UI";
-import { moneyField, write } from "@/lib/store";
+import { write } from "@/lib/store";
+import { moneyField } from "@/lib/validation";
 import { download } from "@/features/Products";
 import type { Price } from "@/types";
 export default function Rivals() {

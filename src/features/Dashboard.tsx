@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { useStore } from "@/components/App";
+import { useStore } from "@/features/workspace/context";
 import { Button, Metric, Modal, Alert, errorText } from "@/components/UI";
-import { moneyField, write } from "@/lib/store";
+import { write } from "@/lib/store";
+import { moneyField } from "@/lib/validation";
 import { Picture, Status } from "./Products";
 import type { Entry } from "@/types";
 const sum = (items: Entry[]) => items.reduce((a, e) => a + Number(e.amount), 0);
