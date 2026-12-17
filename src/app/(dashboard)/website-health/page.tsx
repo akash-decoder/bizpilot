@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { useStore } from "@/components/App";
+import { useStore } from "@/features/workspace/context";
 import { Button, Alert, errorText, Icon } from "@/components/UI";
-import { cloud } from "@/lib/store";
+import { cloud } from "@/lib/supabase/client";
+import { runWebsiteAudit } from "@/features/website-health/api";
 export default function Health() {
   const {
     w,
@@ -11,9 +12,9 @@ export default function Health() {
     data: { audits },
     refresh,
   } = useStore();
-  const [busy, B] = useState(false),
-    [err, E] = useState(""),
-    [id, I] = useState("");
+  const [busy, setBusy] = useState(false),
+    [err, setError] = useState(""),
+    [id, setProductId] = useState("");
   const report =
     audits.find((a) => a.id === id) ||
     audits.find((a) => a.domain === w.domain);
@@ -21,27 +22,26 @@ export default function Health() {
     passed = checks.filter((c) => c.passed).length;
   async function audit() {
     if (!cloud) return;
-    B(true);
-    E("");
+    setBusy(true);
+    setError("");
     try {
-      const { data } = await cloud.auth.getSession();
-      const res = await fetch("/api/audit?id=" + w.id, {
-        method: "POST",
-        headers: { Authorization: "Bearer " + data.session?.access_token },
-      });
-      if (!res.ok) throw Error((await res.json()).error);
+      await runWebsiteAudit(w.id);
       await refresh();
-      I("");
+      setProductId("");
     } catch (e) {
-      E(errorText(e));
+      setError(errorText(e));
     } finally {
-      B(false);
+      setBusy(false);
     }
   }
   return (
     <>
       <div className="line">
-        <Link href="/settings" className="btn skeuo-btn max-w-[55%]">
+        <Link
+          prefetch={false}
+          href="/settings"
+          className="btn skeuo-btn max-w-[55%]"
+        >
           <Icon name="link" />
           <span className="truncate">{w.domain || "Set domain"}</span>
         </Link>
@@ -120,7 +120,11 @@ export default function Health() {
         <h2>Audit History</h2>
         {!audits.length && "No saved reports."}
         {audits.map((a) => (
-          <button key={a.id} className="text-left" onClick={() => I(a.id)}>
+          <button
+            key={a.id}
+            className="text-left"
+            onClick={() => setProductId(a.id)}
+          >
             {a.domain} · {new Date(a.created_at).toLocaleString()}
           </button>
         ))}

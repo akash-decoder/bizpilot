@@ -1,12 +1,12 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useStore } from "@/components/App";
+import { useStore } from "@/features/workspace/context";
 import { Button, Metric, Modal, Alert, errorText } from "@/components/UI";
-import { moneyField, write } from "@/lib/store";
-import { Picture, Status } from "./Products";
-import type { Entry } from "@/types";
-const sum = (items: Entry[]) => items.reduce((a, e) => a + Number(e.amount), 0);
+import { write } from "@/lib/store";
+
+import { Picture, Status } from "@/components/ProductDisplay";
+import { metrics } from "./dashboard-metrics";
 export default function Dashboard() {
   const {
     data: { entries, products },
@@ -14,76 +14,42 @@ export default function Dashboard() {
     money,
     refresh,
   } = useStore();
-  const [months, N] = useState(6),
-    [mode, M] = useState(""),
-    [err, E] = useState(""),
-    [busy, B] = useState(false);
-  const format = new Intl.DateTimeFormat("en-CA", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    timeZone: w.timezone,
-  });
-  const key = (date: Date) => format.format(date).slice(0, 7);
-  const today = key(new Date()),
-    [year, month] = today.split("-").map(Number);
-  const sales = entries.filter((e) => e.kind === "sale"),
-    pending = entries.filter((e) => e.kind === "pending");
-  const current = (e: Entry) => key(new Date(e.created_at)) === today;
-  const recent = sales.filter(current),
-    revenue = sum(recent);
-  const series = Array.from({ length: months }, (_, i) => {
-    const d = new Date(Date.UTC(year, month - months + i, 1));
-    return {
-      label: d.toLocaleDateString("en", { month: "short", timeZone: "UTC" }),
-      value: sum(
-        sales.filter(
-          (e) => key(new Date(e.created_at)) === d.toISOString().slice(0, 7),
-        ),
-      ),
-    };
-  });
+  const [months, setMonths] = useState(6),
+    [mode, setMode] = useState(""),
+    [err, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  const {
+    format,
+    year,
+    series,
+    first,
+    repeat,
+    revenue,
+    orders,
+    outstanding,
+    expenses,
+    top,
+  } = useMemo(
+    () => metrics(entries, products, w.timezone, months),
+    [entries, products, w.timezone, months],
+  );
   const last = series.at(-2)!.value,
     max = Math.max(100, ...series.map((m) => m.value));
   const points = series.map((m, i) => [
     (i * 500) / (months - 1),
     160 - (m.value * 150) / max,
   ]);
-  const buyers = new Set(recent.map((e) => e.label)),
-    repeat = [...buyers].filter(
-      (c) => sales.filter((e) => e.label === c).length > 1,
-    ).length;
-  const first = [...buyers].filter(
-    (c) => !sales.some((e) => e.label === c && !current(e)),
-  ).length;
-  const top = Array.from(
-    new Set(recent.map((e) => e.product_id || e.product_name)),
-  )
-    .map((id) => {
-      const items = recent.filter(
-        (e) => (e.product_id || e.product_name) === id,
-      );
-      return {
-        id,
-        p: products.find((x) => x.id === id),
-        name: items[0].product_name,
-        count: items.reduce((s, e) => s + e.quantity, 0),
-        amount: sum(items),
-      };
-    })
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 5);
   async function transact(fn: () => Promise<void>) {
-    B(true);
-    E("");
+    setBusy(true);
+    setError("");
     try {
       await fn();
       await refresh();
-      M("");
+      setMode("");
     } catch (e) {
-      E(errorText(e));
+      setError(errorText(e));
     } finally {
-      B(false);
+      setBusy(false);
     }
   }
   return (
@@ -99,7 +65,7 @@ export default function Dashboard() {
           <Metric
             label="Total Sales"
             icon="shopping_bag"
-            value={recent.length}
+            value={orders}
             note="Completed orders"
           />
           <Metric
@@ -111,7 +77,7 @@ export default function Dashboard() {
           <Metric
             label="Pending Orders"
             icon="local_shipping"
-            value={pending.length}
+            value={outstanding}
             note="Awaiting dispatch"
           />
         </div>
@@ -131,7 +97,7 @@ export default function Dashboard() {
                   className={
                     "px-3 py-1 rounded-sm " + (months === n ? "skeuo-btn" : "")
                   }
-                  onClick={() => N(n)}
+                  onClick={() => setMonths(n)}
                 >
                   {n === 6 ? "6M" : "1Y"}
                 </button>
@@ -220,7 +186,7 @@ export default function Dashboard() {
         <article className="panel skeuo-card xl:col-span-7">
           <div className="line">
             <h2>Most Selling Products</h2>
-            <Link className="btn skeuo-btn" href="/products">
+            <Link prefetch={false} className="btn skeuo-btn" href="/products">
               View All
             </Link>
           </div>
@@ -228,7 +194,7 @@ export default function Dashboard() {
             <div key={r.id} className="line">
               <Picture p={r.p} />
               <div className="flex-1">
-                <strong>{r.name}</strong>
+                <strong>{r.name}</strong> <small>{r.sku ?? r.p?.sku}</small>
                 <small className="block">{r.count} sold</small>
               </div>
               <strong>{money(r.amount)}</strong>
@@ -244,6 +210,7 @@ export default function Dashboard() {
               </p>
               {!products.length && (
                 <Link
+                  prefetch={false}
                   className="btn skeuo-btn-primary text-white"
                   href="/products"
                 >
@@ -257,21 +224,16 @@ export default function Dashboard() {
               primary
               icon="add"
               disabled={!products.length}
-              onClick={() => M("Record order")}
+              onClick={() => setMode("Record order")}
             >
               Record order
             </Button>
-            <Button onClick={() => M("Add expense")}>Add expense</Button>
-            <Button onClick={() => M("Activity")}>
+            <Button onClick={() => setMode("Add expense")}>Add expense</Button>
+            <Button onClick={() => setMode("Activity")}>
               Activity ({entries.length})
             </Button>
           </div>
-          <small>
-            Expenses this month ·{" "}
-            {money(
-              sum(entries.filter((e) => e.kind === "expense" && current(e))),
-            )}
-          </small>
+          <small>Expenses this month · {money(expenses)}</small>
         </article>
         <div className="xl:col-span-5 grid grid-cols-2 gap-3 lg:gap-5">
           <Metric
@@ -289,7 +251,7 @@ export default function Dashboard() {
           <Metric
             label="Average Order Value"
             icon="receipt_long"
-            value={money(Math.round(revenue / (recent.length || 1)))}
+            value={money(Math.round(revenue / (orders || 1)))}
             note="Completed orders"
           />
           <Metric
@@ -308,8 +270,8 @@ export default function Dashboard() {
           title={mode}
           close={() => {
             if (!busy) {
-              M("");
-              E("");
+              setMode("");
+              setError("");
             }
           }}
         >
@@ -322,7 +284,17 @@ export default function Dashboard() {
                     {e.label} · {money(e.amount)}
                     <small className="block">
                       {e.kind} {e.product_name} ·{" "}
-                      {new Date(e.created_at).toLocaleDateString()}
+                      {format.format(new Date(e.created_at))}
+                      {e.kind !== "expense" && (
+                        <>
+                          {" "}
+                          ·{" "}
+                          {e.product_sku ??
+                            products.find((p) => p.id === e.product_id)
+                              ?.sku}{" "}
+                          · Qty {e.quantity} · #{e.id.slice(0, 8)}
+                        </>
+                      )}
                     </small>
                   </div>
                   {e.kind === "pending" && (
@@ -346,20 +318,12 @@ export default function Dashboard() {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
                 void transact(async () => {
-                  const label = String(f.get("label")).trim();
-                  if (!label) throw Error("Enter a label.");
-                  const expense = mode === "Add expense";
-                  await write(w.id, "entries", {
-                    kind: expense
-                      ? "expense"
-                      : f.has("pending")
-                        ? "pending"
-                        : "sale",
-                    label,
-                    product_id: expense ? null : String(f.get("product")),
-                    quantity: expense ? 1 : Number(f.get("qty")),
-                    amount: expense ? moneyField.parse(f.get("amount")) : 0,
-                  });
+                  const { parseEntry } = await import("./entry");
+                  await write(
+                    w.id,
+                    "entries",
+                    parseEntry(f, mode === "Add expense"),
+                  );
                 });
               }}
             >
@@ -383,7 +347,7 @@ export default function Dashboard() {
                   <select name="product" aria-label="Product">
                     {products.map((p) => (
                       <option value={p.id} key={p.id}>
-                        {p.name} · {money(p.price)} · {p.stock} left
+                        {p.name} · {p.sku} · {money(p.price)} · {p.stock} left
                       </option>
                     ))}
                   </select>

@@ -1,10 +1,11 @@
 "use client";
-import { useState } from "react";
-import { useStore } from "@/components/App";
+import { useMemo, useState } from "react";
+import { useStore } from "@/features/workspace/context";
 import { Button, Metric, Modal, Alert, errorText } from "@/components/UI";
-import { moneyField, write } from "@/lib/store";
-import { download } from "@/features/Products";
-import type { Price } from "@/types";
+import { write } from "@/lib/store";
+import { moneyField } from "@/lib/validation";
+import { download } from "@/lib/download-csv";
+import { comparePrices } from "@/features/prices";
 export default function Rivals() {
   const {
     w,
@@ -12,48 +13,42 @@ export default function Rivals() {
     money,
     refresh,
   } = useStore();
-  const [mode, M] = useState(""),
-    [rival, R] = useState(""),
-    [id, I] = useState(""),
-    [err, E] = useState(""),
-    [busy, B] = useState(false);
-  const rivals = Array.from(new Set(prices.map((p) => p.rival)));
-  const recent = new Map<string, Price[]>();
-  for (const p of prices) {
-    const k = p.product_id + p.rival;
-    const list = recent.get(k) || [];
-    list.push(p);
-    recent.set(k, list);
-  }
-  const latest = Array.from(recent.values());
-  const drops = latest.filter(([a, b]) => b && a.price < b.price);
-  const product = (p: Price) => products.find((x) => x.id === p.product_id)!;
-  const alerts = latest.filter(([p]) => p.price < (product(p)?.price ?? 0));
+  const [mode, setMode] = useState(""),
+    [rival, setRival] = useState(""),
+    [id, setProductId] = useState(""),
+    [err, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  const { rivals, product, alerts, drops, deals, priceFor } = useMemo(
+    () => comparePrices(products, prices),
+    [products, prices],
+  );
   const columns = rival ? [rival] : rivals;
   const rows = products
     .filter(
-      (p) => (!id || p.id === id) && columns.some((c) => recent.has(p.id + c)),
+      (p) =>
+        (!id || p.id === id) &&
+        columns.some((c) => priceFor(p.id, c) !== undefined),
     )
     .map((p) => ({
       p,
-      values: columns.map((c) => recent.get(p.id + c)?.[0].price),
+      values: columns.map((c) => priceFor(p.id, c)),
     }));
   const history = prices.filter(
     (p) => (!id || id === p.product_id) && (!rival || p.rival === rival),
   );
   async function change(f: () => Promise<void>) {
-    B(true);
-    E("");
+    setBusy(true);
+    setError("");
     try {
       await f();
       await refresh();
-      M("");
-      R("");
-      I("");
+      setMode("");
+      setRival("");
+      setProductId("");
     } catch (e) {
-      E(errorText(e));
+      setError(errorText(e));
     } finally {
-      B(false);
+      setBusy(false);
     }
   }
   return (
@@ -63,11 +58,11 @@ export default function Rivals() {
           icon="add"
           primary
           disabled={!products.length}
-          onClick={() => M("Add Competitor")}
+          onClick={() => setMode("Add Competitor")}
         >
           Add Competitor
         </Button>
-        <Button icon="group" onClick={() => M("Manage competitors")}>
+        <Button icon="group" onClick={() => setMode("Manage competitors")}>
           Manage
         </Button>
       </div>
@@ -84,7 +79,7 @@ export default function Rivals() {
                 rivals.length,
                 new Set(prices.map((p) => p.product_id)).size,
                 drops.length,
-                alerts.length,
+                deals.length,
               ][i]
             }
             icon={
@@ -104,6 +99,7 @@ export default function Rivals() {
                 rows.map(({ p, values }) =>
                   Object.fromEntries([
                     ["Product", p.name],
+                    ["SKU", p.sku],
                     ["My price", p.price / 100],
                     ...columns.map((c, i) => [
                       "Rival " + c,
@@ -122,19 +118,19 @@ export default function Rivals() {
           <select
             value={id}
             aria-label="Products"
-            onChange={(e) => I(e.target.value)}
+            onChange={(e) => setProductId(e.target.value)}
           >
             <option value="">All Products</option>
             {products.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name}
+                {p.name} · {p.sku}
               </option>
             ))}
           </select>
           <select
             value={rival}
             aria-label="Competitors"
-            onChange={(e) => R(e.target.value)}
+            onChange={(e) => setRival(e.target.value)}
           >
             <option value="">All Competitors</option>
             {rivals.map((r) => (
@@ -163,7 +159,9 @@ export default function Rivals() {
                     p.price - Math.min(...values.map((v) => v ?? Infinity));
                   return (
                     <tr key={p.id}>
-                      <td>{p.name}</td>
+                      <td>
+                        {p.name} · {p.sku}
+                      </td>
                       <td>{money(p.price)}</td>
                       {values.map((v, i) => (
                         <td key={i}>{v === undefined ? "—" : money(v)}</td>
@@ -194,7 +192,7 @@ export default function Rivals() {
             <h2>Price History</h2>
             <Button
               disabled={!products.length}
-              onClick={() => M("Update price")}
+              onClick={() => setMode("Update price")}
             >
               Update price
             </Button>
@@ -206,7 +204,9 @@ export default function Rivals() {
                 <div>
                   {p.rival} · {product(p)?.name}
                   <small className="block">
-                    {new Date(p.created_at).toLocaleString()}
+                    {new Date(p.created_at).toLocaleString(undefined, {
+                      timeZone: w.timezone,
+                    })}
                   </small>
                 </div>
                 {money(p.price)}
@@ -225,8 +225,8 @@ export default function Rivals() {
           ))}
           {alerts.map(([p]) => (
             <p key={"a" + p.id}>
-              {p.rival} sells {product(p).name} for{" "}
-              {money(product(p).price - p.price)} less.
+              {p.rival} sells {product(p)?.name} for{" "}
+              {money((product(p)?.price ?? 0) - p.price)} less.
             </p>
           ))}
         </section>
@@ -235,8 +235,8 @@ export default function Rivals() {
         <Modal
           title={mode}
           close={() => {
-            M("");
-            E("");
+            setMode("");
+            setError("");
           }}
         >
           {mode === "Manage competitors" ? (
@@ -247,7 +247,9 @@ export default function Rivals() {
                   <span>
                     {p.rival} · {product(p)?.sku} · {money(p.price)}
                     <small className="block">
-                      {new Date(p.created_at).toLocaleString()}
+                      {new Date(p.created_at).toLocaleString(undefined, {
+                        timeZone: w.timezone,
+                      })}
                     </small>
                   </span>
                   <Button
@@ -270,7 +272,7 @@ export default function Rivals() {
                 const r = String(f.get("rival")).trim(),
                   price = moneyField.safeParse(f.get("price"));
                 if (!r || !price.success)
-                  return E("Check competitor name and price.");
+                  return setError("Check competitor name and price.");
                 void change(() =>
                   write(w.id, "prices", {
                     rival:
@@ -302,7 +304,7 @@ export default function Rivals() {
                 <select name="product" defaultValue={id || products[0]?.id}>
                   {products.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name}
+                      {p.name} · {p.sku}
                     </option>
                   ))}
                 </select>

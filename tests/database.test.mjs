@@ -47,10 +47,35 @@ test("workspace isolation, role boundaries, atomic sale and history", async () =
   assert.equal((await row(sale)).amount, 200);
   await assert.rejects(row(sale), /Insufficient/);
   assert.equal((await row("select stock from products")).stock, 1);
+  await assert.rejects(
+    row("update products set stock=3,price=200"),
+    /Stock changed/,
+  );
+  await assert.rejects(
+    row("update products set stock=4,expected_stock=3"),
+    /Stock changed/,
+  );
+  assert.equal(
+    (await row("update products set price=200 returning stock")).stock,
+    1,
+  );
+  assert.equal(
+    (await row("update products set stock=2,expected_stock=1 returning stock"))
+      .stock,
+    2,
+  );
+  assert.equal(
+    (await row("select expected_stock from products")).expected_stock,
+    null,
+  );
   await db.exec("update entries set kind='sale';delete from products");
   assert.equal(
     (await row("select product_name from entries")).product_name,
     "Tea",
   );
+  const saved = await row("select * from entries");
+  assert.equal(saved.original_product_id, p);
+  assert.equal(saved.product_sku, "A");
+  assert.equal(saved.product_id, null);
   await db.close();
 });

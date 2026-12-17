@@ -104,8 +104,8 @@ module.exports = {
         "page-margin": "28px",
       },
       fontFamily: {
-        display: ['"Alatsi"', "sans-serif"],
-        headline: ['"Alatsi"', "sans-serif"],
+        display: ['var(--headline)', "sans-serif"],
+        headline: ['var(--headline)', "sans-serif"],
         title: ['"Commissioner Variable"', "sans-serif"],
         body: ['"Commissioner Variable"', "sans-serif"],
         label: ['"Commissioner Variable"', "sans-serif"],

@@ -1,9 +1,16 @@
 import { useEffect, useRef } from "react";
+import { icons } from "./icons";
 export function Icon({ name }: { name: string }) {
   return (
-    <span className="material-symbols-outlined" aria-hidden>
-      {name}
-    </span>
+    <svg
+      className="app-icon"
+      viewBox="0 96 960 960"
+      fill="currentColor"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d={icons[name]} />
+    </svg>
   );
 }
 export function Button({
@@ -82,7 +89,7 @@ export function Metric({
       }
     >
       <div className={note ? "line" : "contents"}>
-        <h3 className={note ? "" : "sr-only"}>{label}</h3>
+        {note && <h2 className="metric-title">{label}</h2>}
         <span
           className={
             "skeuo-icon-socket text-light-primary dark:text-dark-primary rounded-md grid place-items-center shrink-0 " +
@@ -93,7 +100,7 @@ export function Metric({
         </span>
       </div>
       <div className="min-w-0">
-        {!note && <h3>{label}</h3>}
+        {!note && <h2 className="metric-title">{label}</h2>}
         <p
           className={
             "font-headline break-words tabular-nums " +
