@@ -1,7 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useStore } from "@/components/App";
+import { useStore } from "@/features/workspace/context";
 import { Button, Metric, Modal, Alert, errorText } from "@/components/UI";
 import { write } from "@/lib/store";
 
@@ -14,10 +14,10 @@ export default function Dashboard() {
     money,
     refresh,
   } = useStore();
-  const [months, N] = useState(6),
-    [mode, M] = useState(""),
-    [err, E] = useState(""),
-    [busy, B] = useState(false);
+  const [months, setMonths] = useState(6),
+    [mode, setMode] = useState(""),
+    [err, setError] = useState(""),
+    [busy, setBusy] = useState(false);
   const {
     format,
     year,
@@ -29,7 +29,10 @@ export default function Dashboard() {
     outstanding,
     expenses,
     top,
-  } = metrics(entries, products, w.timezone, months);
+  } = useMemo(
+    () => metrics(entries, products, w.timezone, months),
+    [entries, products, w.timezone, months],
+  );
   const last = series.at(-2)!.value,
     max = Math.max(100, ...series.map((m) => m.value));
   const points = series.map((m, i) => [
@@ -37,16 +40,16 @@ export default function Dashboard() {
     160 - (m.value * 150) / max,
   ]);
   async function transact(fn: () => Promise<void>) {
-    B(true);
-    E("");
+    setBusy(true);
+    setError("");
     try {
       await fn();
       await refresh();
-      M("");
+      setMode("");
     } catch (e) {
-      E(errorText(e));
+      setError(errorText(e));
     } finally {
-      B(false);
+      setBusy(false);
     }
   }
   return (
@@ -94,7 +97,7 @@ export default function Dashboard() {
                   className={
                     "px-3 py-1 rounded-sm " + (months === n ? "skeuo-btn" : "")
                   }
-                  onClick={() => N(n)}
+                  onClick={() => setMonths(n)}
                 >
                   {n === 6 ? "6M" : "1Y"}
                 </button>
@@ -221,12 +224,12 @@ export default function Dashboard() {
               primary
               icon="add"
               disabled={!products.length}
-              onClick={() => M("Record order")}
+              onClick={() => setMode("Record order")}
             >
               Record order
             </Button>
-            <Button onClick={() => M("Add expense")}>Add expense</Button>
-            <Button onClick={() => M("Activity")}>
+            <Button onClick={() => setMode("Add expense")}>Add expense</Button>
+            <Button onClick={() => setMode("Activity")}>
               Activity ({entries.length})
             </Button>
           </div>
@@ -267,8 +270,8 @@ export default function Dashboard() {
           title={mode}
           close={() => {
             if (!busy) {
-              M("");
-              E("");
+              setMode("");
+              setError("");
             }
           }}
         >
@@ -315,29 +318,12 @@ export default function Dashboard() {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
                 void transact(async () => {
-                  const label = String(f.get("label")).trim();
-                  if (!label) throw Error("Enter a label.");
-                  const expense = mode === "Add expense";
-                  const amount = expense
-                    ? (await import("@/lib/validation")).moneyField.safeParse(
-                        f.get("amount"),
-                      )
-                    : null;
-                  if (amount && (!amount.success || amount.data < 1))
-                    throw Error(
-                      "Enter an amount of at least 0.01 with up to two decimals.",
-                    );
-                  await write(w.id, "entries", {
-                    kind: expense
-                      ? "expense"
-                      : f.has("pending")
-                        ? "pending"
-                        : "sale",
-                    label,
-                    product_id: expense ? null : String(f.get("product")),
-                    quantity: expense ? 1 : Number(f.get("qty")),
-                    amount: amount?.success ? amount.data : 0,
-                  });
+                  const { parseEntry } = await import("./entry");
+                  await write(
+                    w.id,
+                    "entries",
+                    parseEntry(f, mode === "Add expense"),
+                  );
                 });
               }}
             >

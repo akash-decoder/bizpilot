@@ -103,3 +103,38 @@ test("spreadsheet-safe SKU returns unchanged on import", async ({ page }) => {
     page.getByText("A product already uses that SKU."),
   ).toBeVisible();
 });
+
+test("completing a pending sale reserves stock once and records expenses separately", async ({
+  page,
+}) => {
+  await page.goto("/dashboard");
+  const click = async (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("Record order");
+  await page.locator("[name=label]").fill("First buyer");
+  await page.locator("[name=qty]").fill("2");
+  await page.locator("[name=pending]").check();
+  await click("Save");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const read = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem("bp:shop")!));
+  const reserved = await read();
+  expect(reserved.entries[0]).toMatchObject({ kind: "pending", amount: 4000 });
+  expect(reserved.products[0].stock).toBe(8);
+  await click("Activity (1)");
+  await click("Complete");
+  await expect(page.getByText("2 sold")).toBeVisible();
+  await click("Add expense");
+  await page.locator("[name=label]").fill("Packaging");
+  await page.locator("[name=amount]").fill("1.50");
+  await click("Save");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const saved = await read();
+  expect(saved.entries[0]).toMatchObject({ kind: "expense", amount: 150 });
+  expect(saved.entries[1]).toMatchObject({
+    kind: "sale",
+    amount: 4000,
+    product_sku: "-A01",
+  });
+  expect(saved.products[0].stock).toBe(8);
+});

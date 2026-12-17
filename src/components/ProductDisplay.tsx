@@ -1,6 +1,6 @@
 import { Icon } from "./UI";
 import type { Product } from "@/types";
-import { stock } from "@/lib/store";
+import { stock } from "@/lib/stock";
 export function Picture({ p }: { p?: Product }) {
   return p?.image ? (
     <img

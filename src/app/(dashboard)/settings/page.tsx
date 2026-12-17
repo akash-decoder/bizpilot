@@ -1,14 +1,15 @@
 "use client";
-import { StoreForm, useStore } from "@/components/App";
+import StoreForm from "@/features/workspace/StoreForm";
+import { useStore } from "@/features/workspace/context";
 import { Button } from "@/components/UI";
 import { useState } from "react";
 export default function Settings() {
   const { user, w, all, email, theme, dark, select, create, signout } =
       useStore(),
-    [saved, S] = useState(false);
+    [saved, setSaved] = useState(false);
   return (
     <div className="grid md:grid-cols-2 gap-5 items-start">
-      <section onChange={() => S(false)} className="panel skeuo-card">
+      <section onChange={() => setSaved(false)} className="panel skeuo-card">
         <h2>{w.name}</h2>
         <small>
           {email} · {w.owner_id === user ? "Owner" : "Member"}
@@ -18,7 +19,7 @@ export default function Settings() {
             w={w}
             finish={async (id) => {
               await select(id);
-              S(true);
+              setSaved(true);
             }}
           />
         )}
