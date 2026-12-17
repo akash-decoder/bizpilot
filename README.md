@@ -35,3 +35,5 @@ Website Health requires a signed-in owner. Publish the displayed TXT value, then
 Use separate Supabase projects for staging and production. Before real customer onboarding, validate live email flows and DNS, add usage limits and monitoring, and plan database backups. In-app alerts are calculated on data load.
 
 For the opt-in cloud test, set BIZPILOT_TEST_URL to a trusted BizPilot deployment and provide BIZPILOT_TEST_EMAIL and BIZPILOT_TEST_PASSWORD in the process environment for a fresh disposable user. Run `npm run e2e -- tests/cloud.spec.ts`. The test checks a successful Data API insert, signs out, opens a fresh browser session and reads back the product. Delete the disposable user afterward to cascade cleanup. Never commit credentials.
+
+To check the signup and recovery destinations without email, set BIZPILOT_TEST_URL and NEXT_PUBLIC_SUPABASE_URL and run `npm run e2e -- tests/redirects.spec.ts`. This uses expired-link handling and does not test mailbox delivery.

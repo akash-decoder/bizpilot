@@ -81,6 +81,22 @@ function Auth({
     [message, msg] = useState(""),
     [busy, wait] = useState(false);
   const action = recovery ? "Set password" : mode;
+  useEffect(() => {
+    if (!cloud || recovery) return;
+    const hash = new URLSearchParams(location.hash.slice(1));
+    if (!hash.has("error")) return;
+    // Never display arbitrary text from an email link or retain it in history.
+    msg(
+      hash.get("error_code") === "otp_expired"
+        ? "This email link is invalid or expired. Request a new link and use the latest email."
+        : "We could not verify this link. Please try again.",
+    );
+    history.replaceState(
+      history.state,
+      "",
+      location.pathname + location.search,
+    );
+  }, [recovery]);
   return (
     <section className="skeuo-card panel w-full max-w-sm">
       <div className="flex items-center gap-3">
