@@ -1,4 +1,5 @@
 "use client";
+import BrandMark from "./BrandMark";
 import {
   createContext,
   useContext,
@@ -102,7 +103,7 @@ function Auth({
     <section className="skeuo-card panel w-full max-w-sm">
       <div className="flex items-center gap-3">
         <span className="brand">
-          <Icon name="spa" />
+          <BrandMark />
         </span>
         <h1>BizPilot</h1>
       </div>
@@ -352,6 +353,7 @@ export default function App({ children }: { children: React.ReactNode }) {
         S(d);
         M("");
       } catch (e) {
+        if (generation.current !== n) return;
         E(errorText(e));
       }
     },
@@ -475,7 +477,7 @@ export default function App({ children }: { children: React.ReactNode }) {
       aria-label="BizPilot"
       href="/dashboard"
     >
-      <Icon name="spa" />
+      <BrandMark />
     </Link>
   );
   return (
@@ -655,3 +657,4 @@ export default function App({ children }: { children: React.ReactNode }) {
     </Context.Provider>
   );
 }
+

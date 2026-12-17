@@ -1,6 +1,27 @@
 # BizPilot
 
-Next.js App Router, TypeScript, Tailwind and Supabase. The responsive dashboard, catalog, competitor comparisons, website reports and settings use the supplied Stitch palette, typography, raised cards, recessed controls and navigation. Fonts and icon files are bundled locally.
+## Release checks
+
+The inventory migration must run before production rollout. The results below cover a local production build and the live checks explicitly identified.
+
+| Area | Status | Evidence |
+| --- | --- | --- |
+| Frontend and UI | ✅ Passed locally | Browser workflows at 390 and 1440 px, branding and workspace isolation |
+| Desktop performance | ✅ Passed locally | Lighthouse desktop 100/100 on /login |
+| Mobile performance | ✅ Passed locally | Lighthouse mobile 95/100 on /login |
+| Database and access controls | 🟡 Migration required | Simulated roles passed in PGlite. Production lacks expected_stock and original_product_id |
+| Authentication | 🟡 Live account required | Auth health returned 200 and both expired-link redirects reached the correct login URL. Sign-in, recovery and persistence still need a disposable user |
+| Secret scanning | ✅ Passed targeted scan | No matching private key or token patterns in source, tests, migrations or CI |
+| Load testing | ✅ Local smoke test passed | 300 requests, 10 concurrent clients. No authenticated database load |
+| Inventory accuracy | ✅ Regression tests passed | Competing orders, stale edits and insufficient stock tested locally |
+| Sales and reporting | ✅ Regression tests passed | Deleted products, reused names, expenses, month boundaries and 10,000 sales |
+| Website health scanning | 🟡 Live domain required | Six HTML checks, hostname validation and anonymous rejection passed locally. Owner TXT verification pending |
+| Deployment | 🟡 Production pending | Build passed. Apply the migration and check the live workflows before promoting |
+
+Run the local load check against the production build with `npm start -- -H 127.0.0.1 -p 3100` and `node tests/load.mjs` in another terminal. It only contacts loopback.
+
+
+Next.js App Router, TypeScript, Tailwind and Supabase. The responsive dashboard, catalog, competitor comparisons, website reports and settings use the supplied Stitch palette, typography, raised cards, recessed controls and navigation. Fonts and SVG icons are bundled locally.
 
 ## Preview
 
@@ -43,3 +64,4 @@ To check the signup and recovery destinations without email, set BIZPILOT_TEST_U
 Apply 202612170003_inventory.sql before releasing the updated client. The change adds an optimistic stock check, records product identity and SKU on new orders, and fills in those values for orders still linked to products. Rows already detached before the upgrade cannot be attributed to a specific SKU reliably. Those rows remain separate in reports. Refresh open tabs after upgrading. Cloud deletion remains paused if the product was loaded before the migration.
 
 Product CSV exports include a bizpilot_format column for reversible spreadsheet escaping. Preserve that column when importing exports. Imports are insert-only. Duplicate SKUs reject the batch.
+

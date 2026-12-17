@@ -6,9 +6,7 @@ import { Button, Metric, Modal, Alert, errorText } from "@/components/UI";
 import { write } from "@/lib/store";
 
 import { Picture, Status } from "@/components/ProductDisplay";
-import type { Entry } from "@/types";
-const identity = (e: Entry) => e.product_id ?? e.original_product_id ?? e.id;
-const sum = (items: Entry[]) => items.reduce((a, e) => a + Number(e.amount), 0);
+import { metrics } from "./dashboard-metrics";
 export default function Dashboard() {
   const {
     data: { entries, products },
@@ -20,58 +18,24 @@ export default function Dashboard() {
     [mode, M] = useState(""),
     [err, E] = useState(""),
     [busy, B] = useState(false);
-  const format = new Intl.DateTimeFormat("en-CA", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    timeZone: w.timezone,
-  });
-  const key = (date: Date) => format.format(date).slice(0, 7);
-  const today = key(new Date()),
-    [year, month] = today.split("-").map(Number);
-  const sales = entries.filter((e) => e.kind === "sale"),
-    pending = entries.filter((e) => e.kind === "pending");
-  const current = (e: Entry) => key(new Date(e.created_at)) === today;
-  const recent = sales.filter(current),
-    revenue = sum(recent);
-  const series = Array.from({ length: months }, (_, i) => {
-    const d = new Date(Date.UTC(year, month - months + i, 1));
-    return {
-      label: d.toLocaleDateString("en", { month: "short", timeZone: "UTC" }),
-      value: sum(
-        sales.filter(
-          (e) => key(new Date(e.created_at)) === d.toISOString().slice(0, 7),
-        ),
-      ),
-    };
-  });
+  const {
+    format,
+    year,
+    series,
+    first,
+    repeat,
+    revenue,
+    orders,
+    outstanding,
+    expenses,
+    top,
+  } = metrics(entries, products, w.timezone, months);
   const last = series.at(-2)!.value,
     max = Math.max(100, ...series.map((m) => m.value));
   const points = series.map((m, i) => [
     (i * 500) / (months - 1),
     160 - (m.value * 150) / max,
   ]);
-  const buyers = new Set(recent.map((e) => e.label)),
-    repeat = [...buyers].filter(
-      (c) => sales.filter((e) => e.label === c).length > 1,
-    ).length;
-  const first = [...buyers].filter(
-    (c) => !sales.some((e) => e.label === c && !current(e)),
-  ).length;
-  const top = Array.from(new Set(recent.map((e) => identity(e))))
-    .map((id) => {
-      const items = recent.filter((e) => identity(e) === id);
-      return {
-        id,
-        p: products.find((x) => x.id === id),
-        name: items[0].product_name,
-        sku: items[0].product_sku,
-        count: items.reduce((s, e) => s + e.quantity, 0),
-        amount: sum(items),
-      };
-    })
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 5);
   async function transact(fn: () => Promise<void>) {
     B(true);
     E("");
@@ -98,7 +62,7 @@ export default function Dashboard() {
           <Metric
             label="Total Sales"
             icon="shopping_bag"
-            value={recent.length}
+            value={orders}
             note="Completed orders"
           />
           <Metric
@@ -110,7 +74,7 @@ export default function Dashboard() {
           <Metric
             label="Pending Orders"
             icon="local_shipping"
-            value={pending.length}
+            value={outstanding}
             note="Awaiting dispatch"
           />
         </div>
@@ -266,12 +230,7 @@ export default function Dashboard() {
               Activity ({entries.length})
             </Button>
           </div>
-          <small>
-            Expenses this month ·{" "}
-            {money(
-              sum(entries.filter((e) => e.kind === "expense" && current(e))),
-            )}
-          </small>
+          <small>Expenses this month · {money(expenses)}</small>
         </article>
         <div className="xl:col-span-5 grid grid-cols-2 gap-3 lg:gap-5">
           <Metric
@@ -289,7 +248,7 @@ export default function Dashboard() {
           <Metric
             label="Average Order Value"
             icon="receipt_long"
-            value={money(Math.round(revenue / (recent.length || 1)))}
+            value={money(Math.round(revenue / (orders || 1)))}
             note="Completed orders"
           />
           <Metric
