@@ -2,7 +2,8 @@ import { z } from "zod";
 export const moneyField = z
   .string()
   .trim()
-  .regex(/^\d{1,8}(\.\d{1,2})?$/)
+  .transform((v) => (v.startsWith(".") ? "0" + v : v))
+  .pipe(z.string().regex(/^\d{1,8}(\.\d{1,2})?$/))
   .transform((v) => Math.round(Number(v) * 100))
   .pipe(z.number().max(2147483647));
 export const productSchema = z.object({

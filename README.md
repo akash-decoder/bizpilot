@@ -37,3 +37,9 @@ Use separate Supabase projects for staging and production. Before real customer 
 For the opt-in cloud test, set BIZPILOT_TEST_URL to a trusted BizPilot deployment and provide BIZPILOT_TEST_EMAIL and BIZPILOT_TEST_PASSWORD in the process environment for a fresh disposable user. Run `npm run e2e -- tests/cloud.spec.ts`. The test checks a successful Data API insert, signs out, opens a fresh browser session and reads back the product. Delete the disposable user afterward to cascade cleanup. Never commit credentials.
 
 To check the signup and recovery destinations without email, set BIZPILOT_TEST_URL and NEXT_PUBLIC_SUPABASE_URL and run `npm run e2e -- tests/redirects.spec.ts`. This uses expired-link handling and does not test mailbox delivery.
+
+## Inventory upgrade
+
+Apply 202612170003_inventory.sql before releasing the updated client. The change adds an optimistic stock check, records product identity and SKU on new orders, and fills in those values for orders still linked to products. Rows already detached before the upgrade cannot be attributed to a specific SKU reliably. Those rows remain separate in reports. Refresh open tabs after upgrading. Cloud deletion remains paused if the product was loaded before the migration.
+
+Product CSV exports include a bizpilot_format column for reversible spreadsheet escaping. Preserve that column when importing exports. Imports are insert-only. Duplicate SKUs reject the batch.

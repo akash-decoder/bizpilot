@@ -85,7 +85,7 @@ export default function Rivals() {
                 rivals.length,
                 new Set(prices.map((p) => p.product_id)).size,
                 drops.length,
-                alerts.length,
+                new Set([...drops, ...alerts].map(([p]) => p.id)).size,
               ][i]
             }
             icon={
@@ -105,6 +105,7 @@ export default function Rivals() {
                 rows.map(({ p, values }) =>
                   Object.fromEntries([
                     ["Product", p.name],
+                    ["SKU", p.sku],
                     ["My price", p.price / 100],
                     ...columns.map((c, i) => [
                       "Rival " + c,
@@ -128,7 +129,7 @@ export default function Rivals() {
             <option value="">All Products</option>
             {products.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name}
+                {p.name} · {p.sku}
               </option>
             ))}
           </select>
@@ -164,7 +165,9 @@ export default function Rivals() {
                     p.price - Math.min(...values.map((v) => v ?? Infinity));
                   return (
                     <tr key={p.id}>
-                      <td>{p.name}</td>
+                      <td>
+                        {p.name} · {p.sku}
+                      </td>
                       <td>{money(p.price)}</td>
                       {values.map((v, i) => (
                         <td key={i}>{v === undefined ? "—" : money(v)}</td>
@@ -207,7 +210,9 @@ export default function Rivals() {
                 <div>
                   {p.rival} · {product(p)?.name}
                   <small className="block">
-                    {new Date(p.created_at).toLocaleString()}
+                    {new Date(p.created_at).toLocaleString(undefined, {
+                      timeZone: w.timezone,
+                    })}
                   </small>
                 </div>
                 {money(p.price)}
@@ -248,7 +253,9 @@ export default function Rivals() {
                   <span>
                     {p.rival} · {product(p)?.sku} · {money(p.price)}
                     <small className="block">
-                      {new Date(p.created_at).toLocaleString()}
+                      {new Date(p.created_at).toLocaleString(undefined, {
+                        timeZone: w.timezone,
+                      })}
                     </small>
                   </span>
                   <Button
@@ -303,7 +310,7 @@ export default function Rivals() {
                 <select name="product" defaultValue={id || products[0]?.id}>
                   {products.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name}
+                      {p.name} · {p.sku}
                     </option>
                   ))}
                 </select>

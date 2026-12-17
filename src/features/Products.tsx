@@ -1,11 +1,16 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useStore } from "@/components/App";
+import { Picture, Status } from "@/components/ProductDisplay";
 import { Button, Icon, Metric, Modal, Alert, errorText } from "@/components/UI";
-import { write, stock } from "@/lib/store";
+import { cloud, write, stock } from "@/lib/store";
 import { productSchema } from "@/lib/validation";
 import type { Product } from "@/types";
 import Papa from "papaparse";
+function csvText(text: string) {
+  return /^[=+@'\t\r-]/.test(text) ? "'" + text : text;
+}
 export function download(rows: object[], name: string) {
   const a = document.createElement("a");
   a.download = name + ".csv";
@@ -41,35 +46,6 @@ async function photo(file: File) {
   img.close();
   return c.toDataURL("image/jpeg", 0.75);
 }
-export function Picture({ p }: { p?: Product }) {
-  return p?.image ? (
-    <img
-      src={p.image}
-      alt=""
-      className="skeuo-photo-frame w-11 h-11 rounded-md"
-    />
-  ) : (
-    <span className="skeuo-icon-socket rounded-md grid place-items-center w-11 h-11 shrink-0">
-      <Icon name="inventory_2" />
-    </span>
-  );
-}
-export function Status({ p }: { p: Product }) {
-  return (
-    <span
-      className={
-        "skeuo-badge rounded-full px-2 py-1 text-label-sm whitespace-nowrap " +
-        (!p.stock
-          ? "bg-light-error-container text-light-error"
-          : p.stock < 10
-            ? "bg-warning-container text-warning"
-            : "bg-success-container text-success")
-      }
-    >
-      {stock(p)}
-    </span>
-  );
-}
 export default function Products() {
   const {
     w,
@@ -87,9 +63,14 @@ export default function Products() {
     [err, E] = useState(""),
     [busy, B] = useState(false),
     [selection, L] = useState<string[]>([]);
+  const params = useSearchParams();
   useEffect(() => {
-    Q(new URLSearchParams(location.search).get("q") || "");
-  }, []);
+    Q(params.get("q") || "");
+    C("");
+    F("");
+    P(0);
+    L([]);
+  }, [params]);
   function open(m: string, item?: Product) {
     X(item);
     M(m);
@@ -120,8 +101,13 @@ export default function Products() {
     B(true);
     E("");
     try {
-      if (mode === "Delete product") await write(w.id, "products", null, p!.id);
-      else if (mode === "Import CSV") {
+      if (mode === "Delete product") {
+        if (cloud && !("expected_stock" in p!))
+          throw Error(
+            "Deletion paused until the sales history upgrade is installed. Refresh after the upgrade.",
+          );
+        await write(w.id, "products", null, p!.id);
+      } else if (mode === "Import CSV") {
         const file = f.get("csv") as File;
         if (file.size > 1000000) throw Error("CSV must be under 1 MB.");
         const parsed = Papa.parse(await file.text(), {
@@ -136,7 +122,13 @@ export default function Products() {
         )
           throw Error("Use a valid CSV with 1 to 500 products.");
         const items = parsed.data.map((x, i) => {
-          const r = productSchema.safeParse(x);
+          // Reverse one layer of spreadsheet escaping on our own exports only.
+          const row = x as Record<string, string>;
+          if (row.bizpilot_format === "v1")
+            for (const field of ["sku", "name", "category"]) {
+              if (row[field]?.startsWith("'")) row[field] = row[field].slice(1);
+            }
+          const r = productSchema.safeParse(row);
           if (!r.success)
             throw Error(
               "Check row " +
@@ -156,19 +148,30 @@ export default function Products() {
               " and try again.",
           );
         const file = f.get("image") as File;
-        await write(
-          w.id,
-          "products",
-          {
-            ...parsed.data,
-            image: file.size
-              ? await photo(file)
-              : f.has("remove")
-                ? ""
-                : p?.image || "",
-          },
-          p?.id,
-        );
+        const values = {
+          ...parsed.data,
+          image: file.size
+            ? await photo(file)
+            : f.has("remove")
+              ? ""
+              : p?.image || "",
+        };
+        if (p) {
+          const patch = Object.fromEntries(
+            Object.entries(values).filter(
+              ([k, v]) => p[k as keyof Product] !== v,
+            ),
+          );
+          if (Object.keys(patch).length)
+            await write(
+              w.id,
+              "products",
+              patch,
+              p.id,
+              "stock" in patch ? p.stock : undefined,
+              "expected_stock" in p,
+            );
+        } else await write(w.id, "products", values);
       }
       await refresh();
       M("");
@@ -213,9 +216,10 @@ export default function Products() {
           onClick={() =>
             download(
               output.map(({ name, sku, category, price, cost, stock }) => ({
-                name,
-                sku,
-                category,
+                name: csvText(name),
+                sku: csvText(sku),
+                category: csvText(category),
+                bizpilot_format: "v1",
                 price: (price / 100).toFixed(2),
                 cost: (cost / 100).toFixed(2),
                 stock,

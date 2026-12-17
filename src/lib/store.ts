@@ -95,6 +95,8 @@ export async function write<T extends keyof Data>(
   table: T,
   fields: Fields<T> | Fields<T>[] | null,
   id?: string,
+  expectedStock?: number,
+  supportsStockGuard = false,
 ) {
   const items: Fields<T>[] = fields
     ? Array.isArray(fields)
@@ -104,17 +106,34 @@ export async function write<T extends keyof Data>(
   if (!id && !fields) throw Error("Missing record");
   if (cloud) {
     const q = cloud.from(table);
-    const res = id
-      ? await (
-          fields
-            ? q.update(Object.fromEntries(Object.entries(items[0])))
-            : q.delete()
-        )
-          .eq("workspace_id", w)
-          .eq("id", id)
-          .select("id")
-          .single()
-      : await q.insert(items.map((f) => ({ ...f, workspace_id: w })));
+    if (id) {
+      const payload = {
+        ...items[0],
+        ...(expectedStock !== undefined && supportsStockGuard
+          ? { expected_stock: expectedStock }
+          : {}),
+      };
+      let query = (fields ? q.update(payload) : q.delete())
+        .eq("workspace_id", w)
+        .eq("id", id);
+      // An atomic filter also protects clients during a rolling migration.
+      if (expectedStock !== undefined) query = query.eq("stock", expectedStock);
+      const { data, error } = await query.select("id").maybeSingle();
+      if (error)
+        throw Error(
+          error.code === "23505"
+            ? "A product already uses that SKU."
+            : error.message,
+        );
+      if (!data)
+        throw Error(
+          expectedStock !== undefined
+            ? "Stock changed. Refresh and review the latest quantity."
+            : "Record no longer available.",
+        );
+      return;
+    }
+    const res = await q.insert(items.map((f) => ({ ...f, workspace_id: w })));
     if (res.error)
       throw Error(
         res.error.code === "23505"
@@ -123,45 +142,69 @@ export async function write<T extends keyof Data>(
       );
     return;
   }
-  const d = await read(w);
-  if (id && !fields) {
-    if (table === "products") {
-      d.products = d.products.filter((p) => p.id !== id);
-      d.prices = d.prices.filter((p) => p.product_id !== id);
-      d.entries.forEach((e) => {
-        if (e.product_id === id) e.product_id = null;
-      });
-    } else d.prices = d.prices.filter((p) => p.id !== id);
-  } else if (id) {
-    const r = d[table].find((x) => x.id === id);
-    if (!r) throw Error("Record no longer exists");
-    Object.assign(
-      r,
-      fields,
-      table === "entries" ? { created_at: new Date().toISOString() } : {},
-    );
-  } else {
-    for (const f of items) {
-      const r = {
-        ...f,
-        id: crypto.randomUUID(),
-        created_at: new Date().toISOString(),
-        workspace_id: w,
-      };
-      if (table === "entries") {
-        const e = r as unknown as Entry;
-        if (e.kind !== "expense") {
-          const p = d.products.find((p) => p.id === e.product_id);
-          if (!p || p.stock < e.quantity) throw Error("Insufficient stock");
-          p.stock -= e.quantity;
-          e.amount = p.price * e.quantity;
-          e.product_name = p.name;
+  // Serialize demo writes across tabs and read the current state inside the lock.
+  const commit = () => {
+    const d = local<Data>(w, {
+      products: [],
+      prices: [],
+      entries: [],
+      audits: [],
+    });
+    if (id && !fields) {
+      if (table === "products") {
+        const removed = d.products.find((x) => x.id === id);
+        d.products = d.products.filter((p) => p.id !== id);
+        d.prices = d.prices.filter((p) => p.product_id !== id);
+        d.entries.forEach((e) => {
+          if (e.product_id === id) {
+            e.original_product_id = id;
+            e.product_sku ??= removed?.sku;
+            e.product_id = null;
+          }
+        });
+      } else d.prices = d.prices.filter((p) => p.id !== id);
+    } else if (id) {
+      const r = d[table].find((x) => x.id === id);
+      if (!r) throw Error("Record no longer exists");
+      if (
+        expectedStock !== undefined &&
+        (!("stock" in r) || r.stock !== expectedStock)
+      )
+        throw Error("Stock changed. Refresh and review the latest quantity.");
+      if (table === "entries" && (!("kind" in r) || r.kind !== "pending"))
+        throw Error("Order already completed.");
+      Object.assign(
+        r,
+        fields,
+        table === "entries" ? { created_at: new Date().toISOString() } : {},
+      );
+    } else {
+      for (const f of items) {
+        const r = {
+          ...f,
+          id: crypto.randomUUID(),
+          created_at: new Date().toISOString(),
+          workspace_id: w,
+        };
+        if (table === "entries") {
+          const e = r as unknown as Entry;
+          if (e.kind !== "expense") {
+            const p = d.products.find((p) => p.id === e.product_id);
+            if (!p || p.stock < e.quantity) throw Error("Insufficient stock");
+            p.stock -= e.quantity;
+            e.amount = p.price * e.quantity;
+            e.product_name = p.name;
+            e.original_product_id = p.id;
+            e.product_sku = p.sku;
+          }
         }
+        (d[table] as unknown[]).unshift(r);
       }
-      (d[table] as unknown[]).unshift(r);
     }
-  }
-  if (new Set(d.products.map((p) => p.sku)).size !== d.products.length)
-    throw Error("A product already uses that SKU.");
-  save(w, d);
+    if (new Set(d.products.map((p) => p.sku)).size !== d.products.length)
+      throw Error("A product already uses that SKU.");
+    save(w, d);
+  };
+  if (navigator.locks) await navigator.locks.request("bp:" + w, commit);
+  else commit();
 }

@@ -8,6 +8,7 @@ import {
   useRef,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { validDomain } from "@/lib/domain";
 import Link from "next/link";
 import {
   cloud,
@@ -229,16 +230,14 @@ export function StoreForm({
           string,
           string
         >;
+        set("");
         f.name = f.name.trim();
         f.domain = f.domain
           .toLowerCase()
           .trim()
           .replace(/^https?:\/\//, "")
           .replace(/\/$/, "");
-        if (
-          !f.name ||
-          (f.domain && !/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(f.domain))
-        )
+        if (!f.name || (f.domain && !validDomain(f.domain)))
           return set("Enter a name and a valid domain, such as store.com.");
         wait(true);
         try {
@@ -406,7 +405,12 @@ export default function App({ children }: { children: React.ReactNode }) {
       </section>,
     );
   if (!user || !all || path === "/login")
-    return center(<p role="status">Opening BizPilot…</p>);
+    return center(
+      <section className="text-center">
+        <h1>BizPilot</h1>
+        <p role="status">Opening workspace…</p>
+      </section>,
+    );
   if (!w)
     return center(
       <section className="skeuo-card panel max-w-md w-full">
@@ -425,19 +429,26 @@ export default function App({ children }: { children: React.ReactNode }) {
     currency: w.currency,
     currencyDisplay: "narrowSymbol",
   });
-  const low = data.products.filter((p) => p.stock < 10),
-    seen = new Set<string>();
-  const deals = data.prices.filter((p) => {
-    const k = p.product_id + p.rival;
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return (
-      p.price < (data.products.find((x) => x.id === p.product_id)?.price ?? 0)
-    );
-  });
+  const low = data.products.filter((p) => p.stock < 10);
+  const latest = new Map<string, (typeof data.prices)[number]>();
+  const previous = new Map<string, number>();
+  const priceById = new Map(data.products.map((p) => [p.id, p.price]));
+  for (const p of data.prices) {
+    const key = JSON.stringify([p.product_id, p.rival]);
+    if (!latest.has(key)) latest.set(key, p);
+    else if (!previous.has(key)) previous.set(key, p.price);
+  }
+  const deals = [...latest.entries()]
+    .filter(
+      ([key, p]) =>
+        p.price < (previous.get(key) ?? 0) ||
+        p.price < (priceById.get(p.product_id) ?? 0),
+    )
+    .map(([, p]) => p);
   const count = low.length + deals.length;
   const link = (p: string[], mobile = false) => (
     <Link
+      prefetch={false}
       key={p[0]}
       href={"/" + p[0]}
       title={p[2]}
@@ -458,7 +469,12 @@ export default function App({ children }: { children: React.ReactNode }) {
     </Link>
   );
   const brand = (
-    <Link className="brand" aria-label="BizPilot" href="/dashboard">
+    <Link
+      prefetch={false}
+      className="brand"
+      aria-label="BizPilot"
+      href="/dashboard"
+    >
       <Icon name="spa" />
     </Link>
   );
@@ -612,6 +628,7 @@ export default function App({ children }: { children: React.ReactNode }) {
                 {!count && "No alerts"}
                 {low.map((p) => (
                   <Link
+                    prefetch={false}
                     onClick={() => M("")}
                     key={p.id}
                     href={"/products?q=" + encodeURIComponent(p.sku)}
@@ -620,8 +637,13 @@ export default function App({ children }: { children: React.ReactNode }) {
                   </Link>
                 ))}
                 {deals.map((p) => (
-                  <Link onClick={() => M("")} key={p.id} href="/competitors">
-                    {p.rival} offers a lower price for{" "}
+                  <Link
+                    prefetch={false}
+                    onClick={() => M("")}
+                    key={p.id}
+                    href="/competitors"
+                  >
+                    {p.rival} price alert for{" "}
                     {data.products.find((x) => x.id === p.product_id)?.name}
                   </Link>
                 ))}

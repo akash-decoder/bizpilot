@@ -8,7 +8,7 @@ export default function Settings() {
     [saved, S] = useState(false);
   return (
     <div className="grid md:grid-cols-2 gap-5 items-start">
-      <section className="panel skeuo-card">
+      <section onChange={() => S(false)} className="panel skeuo-card">
         <h2>{w.name}</h2>
         <small>
           {email} · {w.owner_id === user ? "Owner" : "Member"}

@@ -24,6 +24,8 @@ export type Entry = Row & {
   quantity: number;
   product_id: string | null;
   product_name: string;
+  original_product_id?: string;
+  product_sku?: string;
 };
 export type Price = Row & { product_id: string; rival: string; price: number };
 export type Check = { title: string; passed: boolean; detail: string };

@@ -1,8 +1,9 @@
+import { validDomain } from "@/lib/domain";
 import { createClient } from "@supabase/supabase-js";
 import { Resolver } from "node:dns/promises";
 import { get } from "node:https";
 import ipaddr from "ipaddr.js";
-import { load } from "cheerio";
+import { checkHomepage } from "@/lib/health";
 import { z } from "zod";
 export const runtime = "nodejs";
 function fail(error: string, status: number) {
@@ -70,8 +71,7 @@ export async function POST(req: Request) {
     .single();
   if (!w) return fail("Workspace owner required.", 403);
   const host = w.domain;
-  if (!/^([a-z0-9-]{1,63}\.)+[a-z]{2,63}$/.test(host))
-    return fail("Save a valid domain in Settings.", 400);
+  if (!validDomain(host)) return fail("Save a valid domain in Settings.", 400);
   const dns = new Resolver({ timeout: 2000, tries: 2 });
   const txt = await dns.resolveTxt("_bizpilot." + host).catch(() => []);
   if (!txt.some((parts) => parts.join("") === "bizpilot=" + id.data))
@@ -83,41 +83,7 @@ export async function POST(req: Request) {
     const [ip] = await dns.resolve4(host);
     if (ipaddr.parse(ip).range() !== "unicast")
       return fail("Public IPv4 required.", 400);
-    const $ = load(await homepage(host, ip));
-    const checks = [
-      {
-        title: "HTTPS homepage",
-        passed: true,
-        detail: "A valid certificate and HTTP 200 response were received.",
-      },
-      {
-        title: "Page title",
-        passed: !!$("title").text().trim(),
-        detail: "Include a descriptive title.",
-      },
-      {
-        title: "Meta description",
-        passed: !!$('meta[name="description"]').attr("content")?.trim(),
-        detail: "Add a short page description.",
-      },
-      {
-        title: "Mobile viewport",
-        passed: !!$('meta[name="viewport"]')
-          .attr("content")
-          ?.includes("width=device-width"),
-        detail: "Use width=device-width.",
-      },
-      {
-        title: "Main heading",
-        passed: !!$("h1").text().trim(),
-        detail: "Add a descriptive H1.",
-      },
-      {
-        title: "Image alternatives",
-        passed: !$("img:not([alt])").length,
-        detail: "Provide an alt attribute for every image.",
-      },
-    ];
+    const checks = checkHomepage(await homepage(host, ip));
     const { error } = await db
       .from("audits")
       .insert({ workspace_id: id.data, domain: host, checks });

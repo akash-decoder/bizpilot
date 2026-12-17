@@ -275,8 +275,8 @@ dialog[open] {
 }
 @keyframes enter {
   from {
-    opacity: 0;
-    transform: translateY(5px);
+    opacity: 0.86;
+    transform: translateY(3px);
   }
   to {
     opacity: 1;
@@ -306,3 +306,6 @@ dialog[open] {
     transform: none !important;
   }
 }
+
+.panel, .panel select, .panel .line > div { min-width: 0; max-width: 100%; }
+.panel, dialog { overflow-wrap: anywhere; }

@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useStore } from "@/components/App";
 import { Button, Metric, Modal, Alert, errorText } from "@/components/UI";
 import { write } from "@/lib/store";
-import { moneyField } from "@/lib/validation";
-import { Picture, Status } from "./Products";
+
+import { Picture, Status } from "@/components/ProductDisplay";
 import type { Entry } from "@/types";
+const identity = (e: Entry) => e.product_id ?? e.original_product_id ?? e.id;
 const sum = (items: Entry[]) => items.reduce((a, e) => a + Number(e.amount), 0);
 export default function Dashboard() {
   const {
@@ -57,17 +58,14 @@ export default function Dashboard() {
   const first = [...buyers].filter(
     (c) => !sales.some((e) => e.label === c && !current(e)),
   ).length;
-  const top = Array.from(
-    new Set(recent.map((e) => e.product_id || e.product_name)),
-  )
+  const top = Array.from(new Set(recent.map((e) => identity(e))))
     .map((id) => {
-      const items = recent.filter(
-        (e) => (e.product_id || e.product_name) === id,
-      );
+      const items = recent.filter((e) => identity(e) === id);
       return {
         id,
         p: products.find((x) => x.id === id),
         name: items[0].product_name,
+        sku: items[0].product_sku,
         count: items.reduce((s, e) => s + e.quantity, 0),
         amount: sum(items),
       };
@@ -221,7 +219,7 @@ export default function Dashboard() {
         <article className="panel skeuo-card xl:col-span-7">
           <div className="line">
             <h2>Most Selling Products</h2>
-            <Link className="btn skeuo-btn" href="/products">
+            <Link prefetch={false} className="btn skeuo-btn" href="/products">
               View All
             </Link>
           </div>
@@ -229,7 +227,7 @@ export default function Dashboard() {
             <div key={r.id} className="line">
               <Picture p={r.p} />
               <div className="flex-1">
-                <strong>{r.name}</strong>
+                <strong>{r.name}</strong> <small>{r.sku ?? r.p?.sku}</small>
                 <small className="block">{r.count} sold</small>
               </div>
               <strong>{money(r.amount)}</strong>
@@ -245,6 +243,7 @@ export default function Dashboard() {
               </p>
               {!products.length && (
                 <Link
+                  prefetch={false}
                   className="btn skeuo-btn-primary text-white"
                   href="/products"
                 >
@@ -323,7 +322,17 @@ export default function Dashboard() {
                     {e.label} · {money(e.amount)}
                     <small className="block">
                       {e.kind} {e.product_name} ·{" "}
-                      {new Date(e.created_at).toLocaleDateString()}
+                      {format.format(new Date(e.created_at))}
+                      {e.kind !== "expense" && (
+                        <>
+                          {" "}
+                          ·{" "}
+                          {e.product_sku ??
+                            products.find((p) => p.id === e.product_id)
+                              ?.sku}{" "}
+                          · Qty {e.quantity} · #{e.id.slice(0, 8)}
+                        </>
+                      )}
                     </small>
                   </div>
                   {e.kind === "pending" && (
@@ -350,6 +359,15 @@ export default function Dashboard() {
                   const label = String(f.get("label")).trim();
                   if (!label) throw Error("Enter a label.");
                   const expense = mode === "Add expense";
+                  const amount = expense
+                    ? (await import("@/lib/validation")).moneyField.safeParse(
+                        f.get("amount"),
+                      )
+                    : null;
+                  if (amount && (!amount.success || amount.data < 1))
+                    throw Error(
+                      "Enter an amount of at least 0.01 with up to two decimals.",
+                    );
                   await write(w.id, "entries", {
                     kind: expense
                       ? "expense"
@@ -359,7 +377,7 @@ export default function Dashboard() {
                     label,
                     product_id: expense ? null : String(f.get("product")),
                     quantity: expense ? 1 : Number(f.get("qty")),
-                    amount: expense ? moneyField.parse(f.get("amount")) : 0,
+                    amount: amount?.success ? amount.data : 0,
                   });
                 });
               }}
@@ -384,7 +402,7 @@ export default function Dashboard() {
                   <select name="product" aria-label="Product">
                     {products.map((p) => (
                       <option value={p.id} key={p.id}>
-                        {p.name} · {money(p.price)} · {p.stock} left
+                        {p.name} · {p.sku} · {money(p.price)} · {p.stock} left
                       </option>
                     ))}
                   </select>

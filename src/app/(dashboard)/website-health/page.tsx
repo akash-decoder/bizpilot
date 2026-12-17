@@ -41,7 +41,11 @@ export default function Health() {
   return (
     <>
       <div className="line">
-        <Link href="/settings" className="btn skeuo-btn max-w-[55%]">
+        <Link
+          prefetch={false}
+          href="/settings"
+          className="btn skeuo-btn max-w-[55%]"
+        >
           <Icon name="link" />
           <span className="truncate">{w.domain || "Set domain"}</span>
         </Link>
