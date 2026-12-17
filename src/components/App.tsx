@@ -9,6 +9,7 @@ import {
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
+import BrandMark from "./BrandMark";
 import {
   cloud,
   empty,
@@ -101,7 +102,7 @@ function Auth({
     <section className="skeuo-card panel w-full max-w-sm">
       <div className="flex items-center gap-3">
         <span className="brand">
-          <Icon name="spa" />
+          <BrandMark />
         </span>
         <h1>BizPilot</h1>
       </div>
@@ -459,7 +460,7 @@ export default function App({ children }: { children: React.ReactNode }) {
   );
   const brand = (
     <Link className="brand" aria-label="BizPilot" href="/dashboard">
-      <Icon name="spa" />
+      <BrandMark />
     </Link>
   );
   return (
