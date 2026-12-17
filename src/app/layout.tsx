@@ -1,7 +1,6 @@
 import "@fontsource/alatsi/latin-400.css";
 import "@fontsource-variable/commissioner/index.css";
 import "@fontsource/source-code-pro/latin-500.css";
-import "material-symbols/outlined.css";
 import "./globals.css";
 import App from "@/components/App";
 export const metadata = {

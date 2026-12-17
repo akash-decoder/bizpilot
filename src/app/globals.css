@@ -2,18 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
-.material-symbols-outlined,
-.material-symbols-rounded,
-.material-symbols-sharp,
-.material-icons {
+.app-icon {
   display: inline-block;
   width: 1em;
   height: 1em;
-  line-height: 1 !important;
-  box-sizing: content-box;
-  overflow: hidden;
-  white-space: nowrap;
-  direction: ltr;
+  flex-shrink: 0;
   vertical-align: middle;
 }
 [hidden] {
@@ -171,11 +164,16 @@
   h2 {
     @apply text-[19px] lg:text-headline-md;
   }
+  .metric-title {
+    @apply font-body;
+  }
+  .metric-title,
   h3,
   label {
     @apply text-[12px] lg:text-title-sm font-semibold;
   }
   small,
+  .metric-title,
   h3 {
     @apply text-light-on-surface-variant dark:text-dark-on-surface-variant;
   }
@@ -252,10 +250,10 @@
     inset 0 1px 0 #b4e0ff70,
     0 3px 7px #002d4b52;
 }
-.material-symbols-outlined {
+.app-icon {
   font-size: 20px;
 }
-.brand span {
+.brand .app-icon {
   font-size: 24px;
 }
 button:enabled:hover,

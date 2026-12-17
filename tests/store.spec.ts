@@ -30,10 +30,14 @@ for (const width of [1440, 390]) {
     await expect(
       page.getByText("LB-104", { exact: false }).filter({ visible: true }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Total Products", level: 2 }),
+    ).toHaveCount(1);
     await page.reload();
     await expect(
       page.getByText("Neroli Barrier Serum").filter({ visible: true }),
     ).toBeVisible();
+    await expect(page.locator("svg.app-icon path:not([d])")).toHaveCount(0);
     await fit();
     await page.waitForTimeout(350);
     await page.screenshot({ path: "test-results/products" + width + ".png" });
@@ -65,13 +69,11 @@ for (const width of [1440, 390]) {
     await fill("name", "Serum");
     await click("Save product");
     await page.getByRole("button", { name: /Import/ }).click();
-    await page
-      .locator("[name=csv]")
-      .setInputFiles({
-        name: "sample.csv",
-        mimeType: "text/csv",
-        buffer: Buffer.from("name,sku,price,cost,stock\nOil,T100,12,3,24"),
-      });
+    await page.locator("[name=csv]").setInputFiles({
+      name: "sample.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("name,sku,price,cost,stock\nOil,T100,12,3,24"),
+    });
     await click("Import products");
     await click("Delete Oil");
     await click("Confirm delete");

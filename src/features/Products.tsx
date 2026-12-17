@@ -2,7 +2,8 @@
 import { useState, useEffect } from "react";
 import { useStore } from "@/components/App";
 import { Button, Icon, Metric, Modal, Alert, errorText } from "@/components/UI";
-import { write, stock, productSchema } from "@/lib/store";
+import { write, stock } from "@/lib/store";
+import { productSchema } from "@/lib/validation";
 import type { Product } from "@/types";
 import Papa from "papaparse";
 export function download(rows: object[], name: string) {

@@ -1,6 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Data, Workspace, Entry, Product } from "@/types";
-import { z } from "zod";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
   key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 // Capture the recovery marker before the Auth client consumes the URL fragment.
@@ -19,24 +18,6 @@ export const empty: Data = {
   prices: [],
   audits: [],
 };
-export const moneyField = z
-  .string()
-  .trim()
-  .regex(/^\d{1,8}(\.\d{1,2})?$/)
-  .transform((v) => Math.round(Number(v) * 100))
-  .pipe(z.number().max(2147483647));
-export const productSchema = z.object({
-  name: z.string().trim().min(1).max(120),
-  sku: z.string().trim().toUpperCase().min(1).max(64),
-  category: z.string().trim().max(80).default(""),
-  price: moneyField,
-  cost: moneyField,
-  stock: z
-    .string()
-    .trim()
-    .regex(/^\d{1,9}$/)
-    .transform(Number),
-});
 export function stock(p: Product) {
   return p.stock === 0
     ? "Out of Stock"
