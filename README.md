@@ -20,7 +20,7 @@ Blue Tansy Night Balm,LB-208,Skincare,55,24,8
 
 ## Connect Supabase
 
-Apply supabase/migrations/202612170001_bizpilot.sql once to an empty Supabase project. Copy .env.example to .env.local and set both public variables from the project URL and publishable key. Use the same names in Vercel and rebuild. Never use a service role key. Set Supabase Auth's site URL and allow the exact /login redirect on each deployment used for confirmation and reset emails.
+Apply the SQL files in supabase/migrations in filename order once to an empty Supabase project. Copy .env.example to .env.local and set both public variables from the project URL and publishable key. Use the same names in Vercel and rebuild. Never use a service role key. Set Supabase Auth's site URL and allow the exact /login redirect on each deployment used for confirmation and reset emails.
 
 The browser uses Supabase Auth and the Data API. RLS enforces ownership and membership, including when clients bypass the UI. Owners manage workspace settings. Add existing users to public.members by UUID through SQL. Members can manage products, competitor observations and orders. Test with two real users before rollout. Verify registration, confirmation, reset, save, sign out, sign back in and isolation across accounts.
 
@@ -33,3 +33,5 @@ Website Health requires a signed-in owner. Publish the displayed TXT value, then
 - `npx playwright install chromium` then `npm run e2e` tests the built app without cloud keys. Set CHROMIUM_PATH for a system browser.
 
 Use separate Supabase projects for staging and production. Before real customer onboarding, validate live email flows and DNS, add usage limits and monitoring, and plan database backups. In-app alerts are calculated on data load.
+
+For the opt-in cloud test, set BIZPILOT_TEST_URL to a trusted BizPilot deployment and provide BIZPILOT_TEST_EMAIL and BIZPILOT_TEST_PASSWORD in the process environment for a fresh disposable user. Run `npm run e2e -- tests/cloud.spec.ts`. The test checks a successful Data API insert, signs out, opens a fresh browser session and reads back the product. Delete the disposable user afterward to cascade cleanup. Never commit credentials.

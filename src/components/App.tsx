@@ -9,7 +9,14 @@ import {
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { cloud, empty, read, stores, workspace } from "@/lib/store";
+import {
+  cloud,
+  empty,
+  read,
+  stores,
+  workspace,
+  consumeRecoveryRequest,
+} from "@/lib/store";
 import type { Workspace, Data } from "@/types";
 import { Alert, Button, Icon, Modal, errorText } from "./UI";
 const pages = [
@@ -304,7 +311,9 @@ export default function App({ children }: { children: React.ReactNode }) {
       return;
     }
     const sub = cloud.auth.onAuthStateChange((event, s) => {
-      if (event === "PASSWORD_RECOVERY") R(true);
+      const reset = consumeRecoveryRequest();
+      if (event === "SIGNED_OUT") R(false);
+      if (s && (event === "PASSWORD_RECOVERY" || reset)) R(true);
       U(s?.user ?? null);
     });
     return () => sub.data.subscription.unsubscribe();
