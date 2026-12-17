@@ -2,145 +2,309 @@
 @tailwind components;
 @tailwind utilities;
 
-    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
-      display: inline-block;
-      width: 1em;
-      height: 1em;
-      line-height: 1 !important;
-      box-sizing: content-box;
-      overflow: hidden;
-      white-space: nowrap;
-      direction: ltr;
-      vertical-align: middle;
-    }
-    [hidden] { display: none !important; }
+.material-symbols-outlined,
+.material-symbols-rounded,
+.material-symbols-sharp,
+.material-icons {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+[hidden] {
+  display: none !important;
+}
 
-    /* Skeuomorphic Tactile Materials */
-    .skeuo-desktop {
-      background-color: #E3DFD6;
-      background-image:
-        radial-gradient(circle at 20% 0%, rgba(255, 255, 255, 0.55) 0%, transparent 55%),
-        linear-gradient(180deg, #E7E3DA 0%, #DAD4C8 100%);
-    }
-    .dark .skeuo-desktop {
-      background-color: #191C22;
-      background-image:
-        radial-gradient(circle at 20% 0%, rgba(255, 255, 255, 0.04) 0%, transparent 55%),
-        linear-gradient(180deg, #1E222A 0%, #14171D 100%);
-    }
+/* Skeuomorphic Tactile Materials */
+.skeuo-desktop {
+  background-color: #e3dfd6;
+  background-image:
+    radial-gradient(
+      circle at 20% 0%,
+      rgba(255, 255, 255, 0.55) 0%,
+      transparent 55%
+    ),
+    linear-gradient(180deg, #e7e3da 0%, #dad4c8 100%);
+}
+.dark .skeuo-desktop {
+  background-color: #191c22;
+  background-image:
+    radial-gradient(
+      circle at 20% 0%,
+      rgba(255, 255, 255, 0.04) 0%,
+      transparent 55%
+    ),
+    linear-gradient(180deg, #1e222a 0%, #14171d 100%);
+}
 
-    .skeuo-card {
-      background: linear-gradient(180deg, #FFFFFF 0%, #F4F1EA 100%);
-      border: 1px solid #C8C1B4;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.95),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.04),
-        0 6px 14px -3px rgba(34, 30, 24, 0.14),
-        0 2px 4px -1px rgba(34, 30, 24, 0.08);
-    }
-    .dark .skeuo-card {
-      background: linear-gradient(180deg, #2A2F3A 0%, #21252E 100%);
-      border: 1px solid #101217;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.08),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.35),
-        0 8px 18px -4px rgba(0, 0, 0, 0.55),
-        0 2px 4px rgba(0, 0, 0, 0.35);
-    }
+.skeuo-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f4f1ea 100%);
+  border: 1px solid #c8c1b4;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.04),
+    0 6px 14px -3px rgba(34, 30, 24, 0.14),
+    0 2px 4px -1px rgba(34, 30, 24, 0.08);
+}
+.dark .skeuo-card {
+  background: linear-gradient(180deg, #2a2f3a 0%, #21252e 100%);
+  border: 1px solid #101217;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 8px 18px -4px rgba(0, 0, 0, 0.55),
+    0 2px 4px rgba(0, 0, 0, 0.35);
+}
 
-    .skeuo-well {
-      background: linear-gradient(180deg, #D5CFC3 0%, #E2DDD3 100%);
-      border: 1px solid #B8B0A2;
-      box-shadow:
-        inset 0 2px 5px rgba(30, 26, 20, 0.18),
-        0 1px 0 rgba(255, 255, 255, 0.75);
-    }
-    .dark .skeuo-well {
-      background: linear-gradient(180deg, #13161C 0%, #1A1E26 100%);
-      border: 1px solid #0B0D11;
-      box-shadow:
-        inset 0 2px 6px rgba(0, 0, 0, 0.65),
-        0 1px 0 rgba(255, 255, 255, 0.06);
-    }
+.skeuo-well {
+  background: linear-gradient(180deg, #d5cfc3 0%, #e2ddd3 100%);
+  border: 1px solid #b8b0a2;
+  box-shadow:
+    inset 0 2px 5px rgba(30, 26, 20, 0.18),
+    0 1px 0 rgba(255, 255, 255, 0.75);
+}
+.dark .skeuo-well {
+  background: linear-gradient(180deg, #13161c 0%, #1a1e26 100%);
+  border: 1px solid #0b0d11;
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.65),
+    0 1px 0 rgba(255, 255, 255, 0.06);
+}
 
-    .skeuo-chart-well {
-      background: linear-gradient(180deg, #EFECE5 0%, #F7F5F0 100%);
-      border: 1px solid #C6BFB1;
-      box-shadow:
-        inset 0 2px 6px rgba(30, 26, 20, 0.11),
-        0 1px 0 rgba(255, 255, 255, 0.85);
-    }
-    .dark .skeuo-chart-well {
-      background: linear-gradient(180deg, #151820 0%, #1B1F28 100%);
-      border: 1px solid #0D0F14;
-      box-shadow:
-        inset 0 2px 7px rgba(0, 0, 0, 0.6),
-        0 1px 0 rgba(255, 255, 255, 0.06);
-    }
+.skeuo-chart-well {
+  background: linear-gradient(180deg, #efece5 0%, #f7f5f0 100%);
+  border: 1px solid #c6bfb1;
+  box-shadow:
+    inset 0 2px 6px rgba(30, 26, 20, 0.11),
+    0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.dark .skeuo-chart-well {
+  background: linear-gradient(180deg, #151820 0%, #1b1f28 100%);
+  border: 1px solid #0d0f14;
+  box-shadow:
+    inset 0 2px 7px rgba(0, 0, 0, 0.6),
+    0 1px 0 rgba(255, 255, 255, 0.06);
+}
 
-    .skeuo-btn {
-      background: linear-gradient(180deg, #FDFCFA 0%, #E7E2D8 100%);
-      border: 1px solid #B9B1A3;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.9),
-        0 2px 4px rgba(30, 26, 20, 0.14);
-    }
-    .skeuo-btn:active {
-      background: linear-gradient(180deg, #DED9CE 0%, #EAE6DC 100%);
-      box-shadow: inset 0 2px 4px rgba(30, 26, 20, 0.22);
-    }
-    .dark .skeuo-btn {
-      background: linear-gradient(180deg, #323846 0%, #232833 100%);
-      border: 1px solid #12151B;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.1),
-        0 2px 5px rgba(0, 0, 0, 0.45);
-    }
+.skeuo-btn {
+  background: linear-gradient(180deg, #fdfcfa 0%, #e7e2d8 100%);
+  border: 1px solid #b9b1a3;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 4px rgba(30, 26, 20, 0.14);
+}
+.skeuo-btn:active {
+  background: linear-gradient(180deg, #ded9ce 0%, #eae6dc 100%);
+  box-shadow: inset 0 2px 4px rgba(30, 26, 20, 0.22);
+}
+.dark .skeuo-btn {
+  background: linear-gradient(180deg, #323846 0%, #232833 100%);
+  border: 1px solid #12151b;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 2px 5px rgba(0, 0, 0, 0.45);
+}
 
-    .skeuo-btn-primary {
-      background: linear-gradient(180deg, #1270A8 0%, #004770 100%);
-      border: 1px solid #00314D;
-      box-shadow:
-        inset 0 1px 0 rgba(180, 224, 255, 0.45),
-        inset 0 -1px 0 rgba(0, 20, 35, 0.35),
-        0 3px 7px rgba(0, 45, 75, 0.32);
-    }
-    .skeuo-btn-primary:active {
-      background: linear-gradient(180deg, #003F63 0%, #005485 100%);
-      box-shadow: inset 0 2px 5px rgba(0, 15, 30, 0.45);
-    }
+.skeuo-btn-primary {
+  background: linear-gradient(180deg, #1270a8 0%, #004770 100%);
+  border: 1px solid #00314d;
+  box-shadow:
+    inset 0 1px 0 rgba(180, 224, 255, 0.45),
+    inset 0 -1px 0 rgba(0, 20, 35, 0.35),
+    0 3px 7px rgba(0, 45, 75, 0.32);
+}
+.skeuo-btn-primary:active {
+  background: linear-gradient(180deg, #003f63 0%, #005485 100%);
+  box-shadow: inset 0 2px 5px rgba(0, 15, 30, 0.45);
+}
 
-    .skeuo-icon-socket {
-      background: linear-gradient(180deg, #E8E3D9 0%, #F7F4EE 100%);
-      border: 1px solid #C5BDB0;
-      box-shadow:
-        inset 0 1px 3px rgba(30, 26, 20, 0.14),
-        0 1px 0 rgba(255, 255, 255, 0.9);
-    }
-    .dark .skeuo-icon-socket {
-      background: linear-gradient(180deg, #181B22 0%, #222630 100%);
-      border: 1px solid #0F1116;
-      box-shadow:
-        inset 0 1px 3px rgba(0, 0, 0, 0.55),
-        0 1px 0 rgba(255, 255, 255, 0.06);
-    }
+.skeuo-icon-socket {
+  background: linear-gradient(180deg, #e8e3d9 0%, #f7f4ee 100%);
+  border: 1px solid #c5bdb0;
+  box-shadow:
+    inset 0 1px 3px rgba(30, 26, 20, 0.14),
+    0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.dark .skeuo-icon-socket {
+  background: linear-gradient(180deg, #181b22 0%, #222630 100%);
+  border: 1px solid #0f1116;
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.55),
+    0 1px 0 rgba(255, 255, 255, 0.06);
+}
 
-    .skeuo-photo-frame {
-      border: 2px solid #FFFFFF;
-      box-shadow:
-        0 2px 5px rgba(30, 26, 20, 0.22),
-        0 0 0 1px #BFB7A9;
-    }
-    .dark .skeuo-photo-frame {
-      border: 2px solid #353B48;
-      box-shadow:
-        0 2px 6px rgba(0, 0, 0, 0.5),
-        0 0 0 1px #101218;
-    }
+.skeuo-photo-frame {
+  border: 2px solid #ffffff;
+  box-shadow:
+    0 2px 5px rgba(30, 26, 20, 0.22),
+    0 0 0 1px #bfb7a9;
+}
+.dark .skeuo-photo-frame {
+  border: 2px solid #353b48;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.5),
+    0 0 0 1px #101218;
+}
 
-    .skeuo-badge {
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.65),
-        0 1px 2px rgba(0, 0, 0, 0.1);
-    }
-  
+.skeuo-badge {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 1px 2px rgba(0, 0, 0, 0.1);
+}
+@layer base {
+  body {
+    background-attachment: fixed;
+    font-size: 14px;
+  }
+  h1,
+  h2 {
+    @apply font-headline;
+  }
+  h1 {
+    @apply text-[18px] leading-tight lg:text-headline-lg;
+  }
+  h2 {
+    @apply text-[19px] lg:text-headline-md;
+  }
+  h3,
+  label {
+    @apply text-[12px] lg:text-title-sm font-semibold;
+  }
+  small,
+  h3 {
+    @apply text-light-on-surface-variant dark:text-dark-on-surface-variant;
+  }
+  small {
+    @apply text-body-sm;
+  }
+  form,
+  label {
+    @apply flex flex-col gap-3 min-w-0;
+  }
+  label {
+    @apply gap-1;
+  }
+  input,
+  select {
+    @apply min-w-0 max-w-full rounded-md bg-white/70 border border-[#b9b1a3] px-3 py-2.5 dark:bg-[#151920] dark:border-gray-600 font-normal text-sm;
+  }
+  select option {
+    @apply bg-white dark:bg-[#171920];
+  }
+  input:focus,
+  select:focus,
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid #328fc4;
+    outline-offset: 2px;
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  dialog::backdrop {
+    background: #121b285e;
+    backdrop-filter: blur(4px);
+  }
+  table {
+    width: 100%;
+    text-align: left;
+  }
+  th,
+  td {
+    @apply p-3 border-b border-[#b9b1a3]/40;
+  }
+  th {
+    @apply text-label-md;
+  }
+}
+@layer components {
+  .line {
+    @apply flex items-center justify-between gap-2;
+  }
+  .panel {
+    @apply flex flex-col gap-4 p-4 lg:p-6 rounded-lg min-w-0;
+  }
+  .btn,
+  .navitem,
+  .brand {
+    @apply inline-flex items-center justify-center rounded-md transition duration-150;
+  }
+  .btn {
+    @apply min-h-10 px-3 gap-2 font-semibold text-[13px] lg:text-sm;
+  }
+  .brand {
+    @apply w-9 h-9 lg:w-14 lg:h-14 lg:rounded-lg text-white;
+  }
+  .summary {
+    @apply grid grid-cols-2 xl:grid-cols-4 gap-3 lg:gap-5;
+  }
+}
+.brand {
+  background: linear-gradient(#1270a8, #004770);
+  border: 1px solid #00314d;
+  box-shadow:
+    inset 0 1px 0 #b4e0ff70,
+    0 3px 7px #002d4b52;
+}
+.material-symbols-outlined {
+  font-size: 20px;
+}
+.brand span {
+  font-size: 24px;
+}
+button:enabled:hover,
+.navitem:hover,
+.brand:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+.navitem:not([aria-current]):hover {
+  background: #8882;
+}
+button:enabled:active,
+.navitem:active {
+  transform: scale(0.97);
+}
+.enter,
+dialog[open] {
+  animation: enter 0.24s ease-out;
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 500px) {
+  header .btn {
+    min-height: 34px;
+    padding: 6px;
+  }
+  .btn {
+    font-size: 12px;
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  header small {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}

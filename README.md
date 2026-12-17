@@ -1,3 +1,35 @@
 # BizPilot
 
-Next.js storefront analytics and catalog management. Run npm ci, npm run dev. Copy .env.example to .env.local and apply the Supabase SQL migration to enable cloud storage. Without keys, preview data stays in the browser. Use npm test to check the PostgreSQL migration.
+Next.js App Router, TypeScript, Tailwind and Supabase. The responsive dashboard, catalog, competitor comparisons, website reports and settings use the supplied Stitch palette, typography, raised cards, recessed controls and navigation. Fonts and icon files are bundled locally.
+
+## Preview
+
+Use Node 24 and run `npm ci`, then `npm run dev`. Open http://localhost:3000. Without Supabase configuration, the app explicitly opens in demo mode. This uses browser storage, has no password, and is for sample data only. Signing out keeps demo data on that browser. Data does not migrate to a cloud account.
+
+1. Open local demo, create a workspace and choose a currency. All amounts use integer hundredths. Currency is fixed for the workspace.
+2. Open Products List, then Add Product. Save a name, SKU, price, cost and stock. Stock from one to nine is low. Active on this summary counts products with at least ten units.
+3. Reload to verify persistence. Import up to 500 products at once using the header below. Images are cropped to 240 px square JPEG thumbnails stored in the product row.
+4. Record an order from Dashboard. Enter a consistent customer ID for accurate counts. Pending orders reserve stock. Complete them in Activity. Orders contain one SKU each. Expenses are tracked separately from revenue. Repeated customers are buyers this month with multiple lifetime sales.
+5. Add competing prices and update them with the same product and rival name. Manage removes individual observations. Alerts compare the latest price to your own and to the previous observation.
+
+```csv
+name,sku,category,price,cost,stock
+Neroli Barrier Serum,LB-104,Skincare,54,25,112
+Blue Tansy Night Balm,LB-208,Skincare,55,24,8
+```
+
+## Connect Supabase
+
+Apply supabase/migrations/202612170001_bizpilot.sql once to an empty Supabase project. Copy .env.example to .env.local and set both public variables from the project URL and publishable key. Use the same names in Vercel and rebuild. Never use a service role key. Set Supabase Auth's site URL and allow the exact /login redirect on each deployment used for confirmation and reset emails.
+
+The browser uses Supabase Auth and the Data API. RLS enforces ownership and membership, including when clients bypass the UI. Owners manage workspace settings. Add existing users to public.members by UUID through SQL. Members can manage products, competitor observations and orders. Test with two real users before rollout. Verify registration, confirmation, reset, save, sign out, sign back in and isolation across accounts.
+
+Website Health requires a signed-in owner. Publish the displayed TXT value, then run an audit against the final HTTPS hostname. The server verifies DNS on each run, connects to a public IPv4 address with TLS and does not follow redirects. Only the homepage HTML is checked. Reports are workspace records, not independent proof of ownership. This version does not measure Core Web Vitals, crawl links or send scheduled notifications.
+
+## Checks
+
+- `npm test` runs the migration and authorization checks in PGlite with simulated auth identities.
+- `npm run build` checks TypeScript and builds production assets.
+- `npx playwright install chromium` then `npm run e2e` tests the built app without cloud keys. Set CHROMIUM_PATH for a system browser.
+
+Use separate Supabase projects for staging and production. Before real customer onboarding, validate live email flows and DNS, add usage limits and monitoring, and plan database backups. In-app alerts are calculated on data load.
