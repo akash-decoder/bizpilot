@@ -1,12 +1,12 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { useStore } from "@/components/App";
+import { useStore } from "@/features/workspace/context";
 import { Button, Metric, Modal, Alert, errorText } from "@/components/UI";
-import { moneyField, write } from "@/lib/store";
-import { Picture, Status } from "./Products";
-import type { Entry } from "@/types";
-const sum = (items: Entry[]) => items.reduce((a, e) => a + Number(e.amount), 0);
+import { write } from "@/lib/store";
+import { moneyField } from "@/lib/validation";
+import { Picture, Status } from "./ProductVisuals";
+import { dashboardMetrics } from "./dashboard-metrics";
 export default function Dashboard() {
   const {
     data: { entries, products },
@@ -14,65 +14,24 @@ export default function Dashboard() {
     money,
     refresh,
   } = useStore();
-  const [months, N] = useState(6),
+  const [months, N] = useState<6 | 12>(6),
     [mode, M] = useState(""),
     [err, E] = useState(""),
     [busy, B] = useState(false);
-  const format = new Intl.DateTimeFormat("en-CA", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    timeZone: w.timezone,
-  });
-  const key = (date: Date) => format.format(date).slice(0, 7);
-  const today = key(new Date()),
-    [year, month] = today.split("-").map(Number);
-  const sales = entries.filter((e) => e.kind === "sale"),
-    pending = entries.filter((e) => e.kind === "pending");
-  const current = (e: Entry) => key(new Date(e.created_at)) === today;
-  const recent = sales.filter(current),
-    revenue = sum(recent);
-  const series = Array.from({ length: months }, (_, i) => {
-    const d = new Date(Date.UTC(year, month - months + i, 1));
-    return {
-      label: d.toLocaleDateString("en", { month: "short", timeZone: "UTC" }),
-      value: sum(
-        sales.filter(
-          (e) => key(new Date(e.created_at)) === d.toISOString().slice(0, 7),
-        ),
-      ),
-    };
-  });
-  const last = series.at(-2)!.value,
-    max = Math.max(100, ...series.map((m) => m.value));
-  const points = series.map((m, i) => [
-    (i * 500) / (months - 1),
-    160 - (m.value * 150) / max,
-  ]);
-  const buyers = new Set(recent.map((e) => e.label)),
-    repeat = [...buyers].filter(
-      (c) => sales.filter((e) => e.label === c).length > 1,
-    ).length;
-  const first = [...buyers].filter(
-    (c) => !sales.some((e) => e.label === c && !current(e)),
-  ).length;
-  const top = Array.from(
-    new Set(recent.map((e) => e.product_id || e.product_name)),
-  )
-    .map((id) => {
-      const items = recent.filter(
-        (e) => (e.product_id || e.product_name) === id,
-      );
-      return {
-        id,
-        p: products.find((x) => x.id === id),
-        name: items[0].product_name,
-        count: items.reduce((s, e) => s + e.quantity, 0),
-        amount: sum(items),
-      };
-    })
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 5);
+  const {
+    year,
+    expenses,
+    pending,
+    recent,
+    revenue,
+    series,
+    last,
+    max,
+    points,
+    repeat,
+    first,
+    top,
+  } = dashboardMetrics(entries, products, w.timezone, months);
   async function transact(fn: () => Promise<void>) {
     B(true);
     E("");
@@ -125,7 +84,7 @@ export default function Dashboard() {
               </small>
             </div>
             <div className="skeuo-well p-1 rounded-md flex">
-              {[6, 12].map((n) => (
+              {([6, 12] as const).map((n) => (
                 <button
                   key={n}
                   className={
@@ -266,12 +225,7 @@ export default function Dashboard() {
               Activity ({entries.length})
             </Button>
           </div>
-          <small>
-            Expenses this month ·{" "}
-            {money(
-              sum(entries.filter((e) => e.kind === "expense" && current(e))),
-            )}
-          </small>
+          <small>Expenses this month · {money(expenses)}</small>
         </article>
         <div className="xl:col-span-5 grid grid-cols-2 gap-3 lg:gap-5">
           <Metric

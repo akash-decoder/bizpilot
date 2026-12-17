@@ -1,5 +1,6 @@
 "use client";
-import { StoreForm, useStore } from "@/components/App";
+import StoreForm from "@/features/workspace/StoreForm";
+import { useStore } from "@/features/workspace/context";
 import { Button } from "@/components/UI";
 import { useState } from "react";
 export default function Settings() {

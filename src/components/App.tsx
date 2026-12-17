@@ -1,24 +1,14 @@
 "use client";
-import {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-  useCallback,
-  useRef,
-} from "react";
+import { useState, useEffect, useCallback } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import {
-  cloud,
-  empty,
-  read,
-  stores,
-  workspace,
-  consumeRecoveryRequest,
-} from "@/lib/store";
-import type { Workspace, Data } from "@/types";
-import { Alert, Button, Icon, Modal, errorText } from "./UI";
+import BrandMark from "./BrandMark";
+import AuthPanel from "@/features/auth/AuthPanel";
+import StoreForm from "@/features/workspace/StoreForm";
+import { WorkspaceContext } from "@/features/workspace/context";
+import { useWorkspace } from "@/features/workspace/useWorkspace";
+import { cloud, consumeRecoveryRequest } from "@/lib/supabase/client";
+import { Alert, Button, Icon, Modal } from "./UI";
 const pages = [
   [
     "dashboard",
@@ -50,271 +40,18 @@ const pages = [
   ],
   ["settings", "settings", "Settings", "Settings", "Store & preferences"],
 ];
-type Session = {
-  user: string;
-  email: string;
-  w: Workspace;
-  all: Workspace[];
-  data: Data;
-  money: (c: number) => string;
-  refresh: () => Promise<void>;
-  select: (id: string) => Promise<void>;
-  signout: () => Promise<void>;
-  theme: (dark: boolean) => void;
-  dark: boolean;
-  create: () => void;
-};
-const Context = createContext<Session | null>(null);
-export function useStore() {
-  return useContext(Context)!;
-}
-function Auth({
-  start,
-  recovery,
-  done,
-}: {
-  start: () => void;
-  recovery: boolean;
-  done: () => void;
-}) {
-  const [mode, set] = useState("Sign in"),
-    [message, msg] = useState(""),
-    [busy, wait] = useState(false);
-  const action = recovery ? "Set password" : mode;
-  useEffect(() => {
-    if (!cloud || recovery) return;
-    const hash = new URLSearchParams(location.hash.slice(1));
-    if (!hash.has("error")) return;
-    // Never display arbitrary text from an email link or retain it in history.
-    msg(
-      hash.get("error_code") === "otp_expired"
-        ? "This email link is invalid or expired. Request a new link and use the latest email."
-        : "We could not verify this link. Please try again.",
-    );
-    history.replaceState(
-      history.state,
-      "",
-      location.pathname + location.search,
-    );
-  }, [recovery]);
-  return (
-    <section className="skeuo-card panel w-full max-w-sm">
-      <div className="flex items-center gap-3">
-        <span className="brand">
-          <Icon name="spa" />
-        </span>
-        <h1>BizPilot</h1>
-      </div>
-      {!cloud ? (
-        <>
-          <h2>Workspace preview</h2>
-          <p>
-            Demo data stays in this browser. Use sample information only. Cloud
-            sign-in is unavailable.
-          </p>
-          <Button primary onClick={start} icon="arrow_forward">
-            Open local demo
-          </Button>
-        </>
-      ) : (
-        <>
-          <h2>{action}</h2>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (!cloud) return;
-              wait(true);
-              msg("");
-              const fd = new FormData(e.currentTarget),
-                email = String(fd.get("email")).trim(),
-                password = String(fd.get("password"));
-              try {
-                const auth = cloud.auth;
-                if (recovery) {
-                  const r = await auth.updateUser({ password });
-                  if (r.error) throw r.error;
-                  done();
-                } else if (mode === "Register") {
-                  const r = await auth.signUp({
-                    email,
-                    password,
-                    options: { emailRedirectTo: location.origin + "/login" },
-                  });
-                  if (r.error) throw r.error;
-                  if (!r.data.session)
-                    msg("Check your email to confirm your account.");
-                } else if (mode === "Reset password") {
-                  const r = await auth.resetPasswordForEmail(email, {
-                    redirectTo: location.origin + "/login",
-                  });
-                  if (r.error) throw r.error;
-                  msg("Check your email for a reset link.");
-                } else {
-                  const r = await auth.signInWithPassword({ email, password });
-                  if (r.error) throw r.error;
-                }
-              } catch (e) {
-                msg(errorText(e));
-              } finally {
-                wait(false);
-              }
-            }}
-          >
-            {!recovery && (
-              <label>
-                Email
-                <input
-                  name="email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                />
-              </label>
-            )}
-            {action !== "Reset password" && (
-              <label>
-                Password
-                <input
-                  type="password"
-                  name="password"
-                  required
-                  minLength={8}
-                  autoComplete={
-                    action === "Sign in" ? "current-password" : "new-password"
-                  }
-                />
-              </label>
-            )}
-            <Button primary disabled={busy} type="submit">
-              {action}
-            </Button>
-          </form>
-          {!recovery && (
-            <div className="line">
-              {["Sign in", "Register", "Reset password"]
-                .filter((m) => m !== mode)
-                .map((m) => (
-                  <button
-                    key={m}
-                    onClick={() => {
-                      set(m);
-                      msg("");
-                    }}
-                  >
-                    {m}
-                  </button>
-                ))}
-            </div>
-          )}
-          <p role="status">{message}</p>
-        </>
-      )}
-    </section>
-  );
-}
-export function StoreForm({
-  w,
-  finish,
-}: {
-  w?: Workspace;
-  finish: (id: string) => Promise<void>;
-}) {
-  const [err, set] = useState(""),
-    [busy, wait] = useState(false);
-  return (
-    <form
-      onSubmit={async (e) => {
-        e.preventDefault();
-        const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<
-          string,
-          string
-        >;
-        f.name = f.name.trim();
-        f.domain = f.domain
-          .toLowerCase()
-          .trim()
-          .replace(/^https?:\/\//, "")
-          .replace(/\/$/, "");
-        if (
-          !f.name ||
-          (f.domain && !/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(f.domain))
-        )
-          return set("Enter a name and a valid domain, such as store.com.");
-        wait(true);
-        try {
-          const result = await workspace(f, w?.id);
-          await finish(result.id);
-        } catch (e) {
-          set(errorText(e));
-        } finally {
-          wait(false);
-        }
-      }}
-    >
-      <label>
-        Business name
-        <input name="name" required maxLength={100} defaultValue={w?.name} />
-      </label>
-      <label>
-        Website domain
-        <input name="domain" defaultValue={w?.domain} placeholder="store.com" />
-      </label>
-      <div className="grid grid-cols-2 gap-3">
-        <label>
-          Country
-          <input name="country" defaultValue={w?.country} maxLength={80} />
-        </label>
-        <label>
-          Currency
-          <select
-            disabled={!!w}
-            name="currency"
-            defaultValue={w?.currency || "MYR"}
-          >
-            {"MYR USD BDT EUR GBP SGD INR AUD CAD".split(" ").map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <label>
-        Time zone
-        <select
-          name="timezone"
-          defaultValue={
-            w?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone
-          }
-        >
-          {Array.from(
-            new Set([
-              "UTC",
-              Intl.DateTimeFormat().resolvedOptions().timeZone,
-              ...Intl.supportedValuesOf("timeZone"),
-            ]),
-          ).map((t) => (
-            <option key={t}>{t}</option>
-          ))}
-        </select>
-      </label>
-      <Alert message={err} />
-      <Button type="submit" disabled={busy} primary>
-        {w ? "Save settings" : "Create workspace"}
-      </Button>
-    </form>
-  );
-}
 export default function App({ children }: { children: React.ReactNode }) {
   const path = usePathname(),
     router = useRouter(),
     [user, U] = useState<{ id: string; email?: string } | null>(),
     [dark, D] = useState(false),
-    [all, A] = useState<Workspace[]>(),
-    [w, W] = useState<Workspace>(),
-    [data, S] = useState<Data>(empty),
-    [err, E] = useState(""),
     [modal, M] = useState(""),
     [recovery, R] = useState(false);
-  const generation = useRef(0);
+  const closeModal = useCallback(() => M(""), []);
+  const { all, w, data, err, select, setError } = useWorkspace(
+    user?.id,
+    closeModal,
+  );
   function theme(v: boolean) {
     D(v);
     document.documentElement.classList.toggle("dark", v);
@@ -334,41 +71,6 @@ export default function App({ children }: { children: React.ReactNode }) {
     });
     return () => sub.data.subscription.unsubscribe();
   }, []);
-  const uid = user?.id;
-  const select = useCallback(
-    async (id?: string) => {
-      if (!uid) return;
-      const n = ++generation.current;
-      E("");
-      try {
-        const list = await stores(),
-          chosen =
-            list.find((x) => x.id === (id || localStorage.getItem(uid))) ||
-            list[0];
-        const d = chosen ? await read(chosen.id) : empty;
-        if (generation.current !== n) return;
-        if (chosen) localStorage.setItem(uid, chosen.id);
-        A(list);
-        W(chosen);
-        S(d);
-        M("");
-      } catch (e) {
-        E(errorText(e));
-      }
-    },
-    [uid],
-  );
-  useEffect(() => {
-    A(undefined);
-    W(undefined);
-    S(empty);
-    M("");
-    E("");
-    if (uid) void select();
-    return () => {
-      generation.current++;
-    };
-  }, [uid, select]);
   useEffect(() => {
     if (user === null && path !== "/login") router.replace("/login");
     if (user && !recovery && path === "/login") router.replace("/dashboard");
@@ -377,7 +79,7 @@ export default function App({ children }: { children: React.ReactNode }) {
     if (cloud) {
       const r = await cloud.auth.signOut({ scope: "local" });
       if (r.error) {
-        E(r.error.message);
+        setError(r.error.message);
         return;
       }
     } else delete sessionStorage.demo;
@@ -388,7 +90,7 @@ export default function App({ children }: { children: React.ReactNode }) {
   );
   if (user === null || recovery)
     return center(
-      <Auth
+      <AuthPanel
         start={() => {
           sessionStorage.demo = "1";
           U({ id: "demo", email: "Local demo" });
@@ -459,11 +161,11 @@ export default function App({ children }: { children: React.ReactNode }) {
   );
   const brand = (
     <Link className="brand" aria-label="BizPilot" href="/dashboard">
-      <Icon name="spa" />
+      <BrandMark />
     </Link>
   );
   return (
-    <Context.Provider
+    <WorkspaceContext.Provider
       value={{
         user: user.id,
         email: user.email || "",
@@ -630,6 +332,6 @@ export default function App({ children }: { children: React.ReactNode }) {
           </Modal>
         )}
       </div>
-    </Context.Provider>
+    </WorkspaceContext.Provider>
   );
 }

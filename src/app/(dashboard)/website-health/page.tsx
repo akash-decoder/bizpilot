@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { useStore } from "@/components/App";
+import { useStore } from "@/features/workspace/context";
 import { Button, Alert, errorText, Icon } from "@/components/UI";
-import { cloud } from "@/lib/store";
+import { cloud } from "@/lib/supabase/client";
+import { runWebsiteAudit } from "@/features/website-health/api";
 export default function Health() {
   const {
     w,
@@ -24,12 +25,7 @@ export default function Health() {
     B(true);
     E("");
     try {
-      const { data } = await cloud.auth.getSession();
-      const res = await fetch("/api/audit?id=" + w.id, {
-        method: "POST",
-        headers: { Authorization: "Bearer " + data.session?.access_token },
-      });
-      if (!res.ok) throw Error((await res.json()).error);
+      await runWebsiteAudit(w.id);
       await refresh();
       I("");
     } catch (e) {
