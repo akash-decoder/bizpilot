@@ -38,7 +38,9 @@ test("Supabase inventory survives a new browser session", async ({
   );
   await first.getByRole("button", { name: "Save product" }).click();
   expect((await inserted).status()).toBe(201);
-  await expect(first.getByText(sku, { exact: true })).toBeVisible({
+  await expect(
+    first.getByText(sku, { exact: true }).filter({ visible: true }),
+  ).toBeVisible({
     timeout: 12000,
   });
   await first.getByRole("button", { name: "Account", exact: true }).click();
@@ -47,7 +49,9 @@ test("Supabase inventory survives a new browser session", async ({
   await first.context().close();
   const second = await login();
   await second.getByRole("link", { name: "Products List" }).click();
-  await expect(second.getByText(sku, { exact: true })).toBeVisible({
+  await expect(
+    second.getByText(sku, { exact: true }).filter({ visible: true }),
+  ).toBeVisible({
     timeout: 12000,
   });
   await second.getByRole("button", { name: "Account", exact: true }).click();
